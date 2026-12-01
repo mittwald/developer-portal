@@ -28,7 +28,7 @@ Application and access logs regularly contain personal data, such as IP addresse
 
 One Alloy container collects both signals, each in its own way:
 
-1. **Logs** come from the project filesystem. The platform writes the output of every container in your project to a log file below `/var/log/container/`. Alloy mounts that directory, tails the files, attaches labels derived from the file paths and pushes the lines to Loki.
+1. **Logs** come from the project filesystem. The platform writes the output of every container in your project to a log file below `/var/log/container/`. You mount the project path `/var/log` into the Alloy container, and Alloy tails the files, attaches labels derived from the file paths and pushes the lines to Loki.
 2. **Metrics** are scraped over the network. Alloy calls the `/metrics` endpoints of the workloads in your project on an interval, and pushes the result to Prometheus with remote write. For workloads that do not speak Prometheus, such as databases, Alloy runs the matching exporter itself.
 
 ```mermaid
@@ -167,7 +167,7 @@ Run them somewhere separate: a different project, a different provider, or your 
 
 ## Step 2: The base configuration {#config}
 
-Alloy is configured with a `config.alloy` file. Create it locally first; you will upload it to the project filesystem [further down](#config-upload).
+Alloy is configured with a `config.alloy` file. Create it locally and keep adding to it over the next two steps; you will upload the finished file to the project filesystem in [step 5](#config-upload).
 
 Start with the two endpoints. Everything you add in the following steps forwards into one of these two components, so they are the backbone of the file:
 
@@ -235,43 +235,26 @@ loki.write "default" {
 
 The [`loki.write`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.write/) and [`prometheus.remote_write`](https://grafana.com/docs/alloy/latest/reference/components/prometheus/prometheus.remote_write/) references document the remaining options, including bearer token authentication and `tls_config` for a private certificate authority.
 
-### Uploading the configuration {#config-upload}
-
-The container reads its configuration from the project filesystem, so the file has to be there before the container starts. This guide uses the directory `/files/alloy`, which is mounted into the container at `/etc/alloy`.
-
-Your own mStudio account can connect to the project filesystem over SSH and SFTP. The user name for such a connection combines your mStudio email address with the short ID of the resource you want to connect to:
-
-- `<your-email>@<project-short-id>@<ssh-host>` connects to the **project**, which is the one you need for `/files`
-- `<your-email>@<container-short-id>@<ssh-host>` connects into a **container**
-
-The SSH host and the short ID of your project are shown by `mw project get`; `mw container list` lists the short IDs of your containers. Authentication uses the SSH key or password that you have deposited in your mStudio account. For an interactive shell, [`mw project ssh`](/docs/v2/cli/reference/project/) assembles the connection for you.
-
-Create the directory and upload the file:
-
-```shellsession title="Local shell session"
-user@local $ sftp jane.doe@example.com@p-XXXXXX@ssh.example.project.host
-sftp> mkdir /files/alloy
-sftp> put config.alloy /files/alloy/config.alloy
-```
-
-`scp` works just as well:
-
-```shellsession title="Local shell session"
-user@local $ scp config.alloy \
-  jane.doe@example.com@p-XXXXXX@ssh.example.project.host:/files/alloy/config.alloy
-```
-
-:::tip Updating the configuration later
-
-Alloy does not pick up configuration changes automatically. After you have replaced `/files/alloy/config.alloy`, restart the container with `mw container restart alloy`, or from the mStudio UI.
-
-You will do this a few times while working through the next two steps, so it is worth keeping the file in a local directory next to your `docker-compose.yml`.
-
-:::
-
 ## Step 3: Collecting container logs {#logs}
 
-This pipeline tails the log files that the platform writes for every container in your project, and forwards them into the `loki.write` component from [step 2](#config). Append it to `config.alloy`:
+### Where the log files are {#logs-source}
+
+The platform writes the output of every container in your project to a file in the project filesystem:
+
+```text
+/var/log/container/<stack-id>/<container-name>-<container-id>.log
+```
+
+Alloy does not see these files on its own. They only become visible inside the Alloy container if you **mount the project path `/var/log` into it**. This guide mounts it at `/mnt/logs`, which is the path the pipeline below reads from. You set up that mount when you deploy the container in [step 5](#deploy):
+
+- In a compose file, it is the volume entry `/var/log:/mnt/logs`.
+- In the mStudio UI, add a volume, choose a **project path** as its source (instead of creating a new volume), enter `/var/log` as the path in the project and `/mnt/logs` as the **Path in Container**.
+
+If you have never worked with file-based log collection in Alloy before, the tutorial [Use Grafana Alloy to send logs to Loki](https://grafana.com/docs/alloy/latest/tutorials/send-logs-to-loki/) and the references for [`local.file_match`](https://grafana.com/docs/alloy/latest/reference/components/local/local.file_match/) and [`loki.source.file`](https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.file/) explain the building blocks used below.
+
+### The log pipeline {#logs-pipeline}
+
+This pipeline tails those log files and forwards them into the `loki.write` component from [step 2](#config). Append it to `config.alloy`:
 
 ```hcl title="config.alloy (continued)"
 // Watches: /mnt/logs/container/<stack-id>/<container-name>-<container-id>.log
@@ -459,30 +442,11 @@ The [Redis documentation](/docs/v2/platform/databases/redis) describes the _mana
 
 :::
 
-### Alloy's own logs and metrics {#metrics-self}
+### Alloy's own metrics {#metrics-self}
 
-The collector is a workload too, and it is the one you will want to look at when data stops arriving. This block sends Alloy's own log output to Loki and its internal metrics (sent and dropped bytes, per-file read offsets, write errors) to Prometheus:
+The collector is a workload too, and it is the one you will want to look at when data stops arriving. This block sends Alloy's internal metrics (sent and dropped bytes, per-file read offsets, write errors) to Prometheus:
 
 ```hcl title="config.alloy (continued)"
-// Alloy's own logs, so that shipping problems can be debugged from Grafana.
-logging {
-  level    = "info"
-  format   = "logfmt"
-  write_to = [loki.process.alloy_logs.receiver]
-}
-
-loki.process "alloy_logs" {
-  forward_to = [loki.write.default.receiver]
-
-  stage.static_labels {
-    values = {
-      job  = "alloy",
-      host = sys.env("ALLOY_HOSTNAME"),
-    }
-  }
-}
-
-// Alloy's own metrics
 prometheus.exporter.self "alloy" {}
 
 prometheus.scrape "alloy" {
@@ -493,15 +457,17 @@ prometheus.scrape "alloy" {
 }
 ```
 
+Alloy's own log output needs no extra configuration. It goes to `stderr` like that of any other container, so the pipeline from [step 3](#logs) already picks it up; query it with `{job="container-logs", container="alloy"}`.
+
 ## Step 5: Deploying the collector {#deploy}
 
-The container uses the [`grafana/alloy`](https://hub.docker.com/r/grafana/alloy) image from Docker Hub and needs three volumes:
+The container uses the [`grafana/alloy`](https://hub.docker.com/r/grafana/alloy) image from Docker Hub and needs three volumes. Two of them are paths in the project filesystem; only the third is a volume of its own:
 
-| Volume                               | Purpose                                                                 |
-| ------------------------------------ | ----------------------------------------------------------------------- |
-| `/files/alloy` → `/etc/alloy`        | The configuration file from [step 2](#config)                           |
-| `/var/log` → `/mnt/logs`             | The container log files                                                 |
-| `alloy-data` → `/var/lib/alloy/data` | Alloy's positions file, so it resumes where it left off after a restart |
+| Source         | Type         | Mount point           | Purpose                                                                 |
+| -------------- | ------------ | --------------------- | ----------------------------------------------------------------------- |
+| `/files/alloy` | Project path | `/etc/alloy`          | The configuration file from [step 2](#config)                           |
+| `/var/log`     | Project path | `/mnt/logs`           | The container log files (see [step 3](#logs-source))                    |
+| `alloy-data`   | New volume   | `/var/lib/alloy/data` | Alloy's positions file, so it resumes where it left off after a restart |
 
 :::caution Persist the data volume
 
@@ -509,11 +475,51 @@ Without the `alloy-data` volume, Alloy loses track of how far it has read into e
 
 :::
 
+### Uploading the configuration {#config-upload}
+
+The container reads its configuration from the project filesystem, so the file has to be there before the container starts. Upload the complete `config.alloy`, with everything you appended in steps [3](#logs) and [4](#metrics), to the directory `/files/alloy`, which is mounted into the container at `/etc/alloy`.
+
+Your own mStudio account can connect to the project filesystem over SSH and SFTP. The user name for such a connection combines your mStudio email address with the short ID of the resource you want to connect to:
+
+- `<your-email>@<project-short-id>@<ssh-host>` connects to the **project**, which is the one you need for `/files`
+- `<your-email>@<container-short-id>@<ssh-host>` connects into a **container**
+
+The SSH host and the short ID of your project are shown by `mw project get`; `mw container list` lists the short IDs of your containers. Authentication uses the SSH key or password that you have deposited in your mStudio account. For an interactive shell, [`mw project ssh`](/docs/v2/cli/reference/project/) assembles the connection for you.
+
+Create the directory and upload the file:
+
+```shellsession title="Local shell session"
+user@local $ sftp jane.doe@example.com@p-XXXXXX@ssh.example.project.host
+sftp> mkdir /files/alloy
+sftp> put config.alloy /files/alloy/config.alloy
+```
+
+`scp` works just as well:
+
+```shellsession title="Local shell session"
+user@local $ scp config.alloy \
+  jane.doe@example.com@p-XXXXXX@ssh.example.project.host:/files/alloy/config.alloy
+```
+
+:::tip Updating the configuration later
+
+Alloy does not pick up configuration changes automatically. After you have replaced `/files/alloy/config.alloy`, restart the container with `mw container restart alloy`, or from the mStudio UI. It is worth keeping the file in a local directory next to your `docker-compose.yml`, so that both stay in one place.
+
+:::
+
 ### Deploying the stack {#deploy-stack}
 
 The most convenient way to set this up is the [`mw stack deploy` command](/docs/v2/cli/reference/stack/), which is compatible with Docker Compose: the container definition stays in a file you can put under version control, and the credentials stay in a separate `.env` file next to it.
 
-Create a `docker-compose.yml` file with the following content:
+:::danger `mw stack deploy` replaces the whole stack
+
+`mw stack deploy` deploys to the default stack of your project and makes it match the compose file. Services that are not in the file are **removed** from the stack, which would include the workloads you want to monitor. The command asks for confirmation before it deletes containers; do not confirm that prompt unless you really mean to delete them.
+
+If your default stack already contains services, do not deploy the file below on its own. Add the `alloy` service and the `alloy-data` volume to the compose file you already deploy your stack from, and deploy that. If you created your existing containers in the mStudio UI or with `mw container run` and have no such file, create the Alloy container the same way (see [Other ways to create the container](#deploy-alternatives)). The standalone file below is only safe for a stack that is still empty.
+
+:::
+
+For an empty stack, create a `docker-compose.yml` file with the following content:
 
 ```yaml title="docker-compose.yml"
 services:
@@ -537,9 +543,9 @@ services:
       PROM_PASSWORD: ${PROM_PASSWORD}
       MYSQL_EXPORTER_DSN: ${MYSQL_EXPORTER_DSN}
     volumes:
-      # The configuration file you uploaded in step 2
+      # Project path: the configuration file you uploaded above
       - /files/alloy:/etc/alloy
-      # The container log files
+      # Project path: the container log files
       - /var/log:/mnt/logs
       # Positions file. Without this volume, Alloy re-reads every log file
       # from the beginning after each restart.
@@ -594,7 +600,9 @@ The example pins the image to a specific version. If you prefer to track the `la
 
 ### Other ways to create the container {#deploy-alternatives}
 
-The stack above can be created just as well in the mStudio UI (**"Containers"** → **"Create container"**) or with a single [`mw container run`](/docs/v2/cli/reference/container/) command. Both need the same ingredients: the image `grafana/alloy:v1.19.2`, the command `run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy`, the three volumes from the table above, the environment variables from the `.env` file, and port `12345` if you want to reach the [Alloy UI](#alloy-ui). With `mw container run`, add `--create-volumes` so that the named `alloy-data` volume is created along with the container.
+The stack above can be created just as well in the mStudio UI (**"Containers"** → **"Create container"**) or with a single [`mw container run`](/docs/v2/cli/reference/container/) command. Both need the same ingredients: the image `grafana/alloy:v1.19.2`, the command `run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy`, the three volumes from the [table above](#deploy), the environment variables from the `.env` file, and port `12345` if you want to reach the [Alloy UI](#alloy-ui). With `mw container run`, add `--create-volumes` so that the named `alloy-data` volume is created along with the container.
+
+In the mStudio UI, mind the volume types from the table: `/files/alloy` and `/var/log` are added by choosing a **project path** as the source, and only `alloy-data` is created as a new volume. If you create a new volume for `/mnt/logs` by mistake, Alloy starts without errors, but finds no log files to read.
 
 For this setup, the compose file is usually the better choice: it keeps the credentials out of your shell history, and re-deploying it after a configuration change is a single command.
 
@@ -693,13 +701,13 @@ Instrumenting your applications is the larger part of that job and out of scope 
 
 ### The container does not start {#troubleshooting-start}
 
-- Check `mw container logs alloy` for the exact error. A message about a missing or unreadable configuration file means that either the upload in [step 2](#config-upload) did not end up at `/files/alloy/config.alloy`, or the volume is not mounted at `/etc/alloy`.
+- Check `mw container logs alloy` for the exact error. A message about a missing or unreadable configuration file means that either the upload in [step 5](#config-upload) did not end up at `/files/alloy/config.alloy`, or the volume is not mounted at `/etc/alloy`.
 - Syntax errors in `config.alloy` also abort the start and are reported with a line number.
-- A component that references one that does not exist, such as a `forward_to` pointing at a receiver you left out, is reported the same way. Every pipeline in this guide forwards into `loki.write.default` or `prometheus.remote_write.default`, so both have to be present in the file.
+- A component that references one that does not exist, such as a `forward_to` pointing at a receiver you left out, is reported the same way. Every log pipeline in this guide forwards into `loki.write.default` and every metrics pipeline into `prometheus.remote_write.default`, so keep the destination component of each signal you collect.
 
 ### No logs arrive in Loki {#troubleshooting-no-logs}
 
-- Open the [Alloy UI](#alloy-ui) and check the `local.file_match.container_logs` component. If it lists no targets, the `/var/log` volume is not mounted at `/mnt/logs`, or the project has no running containers yet.
+- Open the [Alloy UI](#alloy-ui) and check the `local.file_match.container_logs` component. If it lists no targets, the project path `/var/log` is not mounted at `/mnt/logs` (see [Where the log files are](#logs-source)), or the project has no running containers yet.
 - `401` or `403` responses point at the credentials: in Grafana Cloud, make sure `LOKI_PASSWORD` is the token itself (starting with `glc_`), not the name of the access policy, and that `LOKI_USER` is the numeric user ID of the Loki instance.
 - A `404` usually means the URL is missing the `/loki/api/v1/push` suffix.
 - On a self-hosted Loki, a `401` with the message `no org id` means that the instance runs in multi-tenant mode and expects a `tenant_id` (see [Writing to your own endpoints](#config-self-hosted)).
