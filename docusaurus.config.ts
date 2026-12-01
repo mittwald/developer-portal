@@ -114,6 +114,13 @@ const config: Config = {
     [
       "@docusaurus/plugin-client-redirects",
       {
+        redirects: [
+          // Kolibri-1 was replaced by Kolibri-1.1 on 2026-12-01
+          {
+            from: "/docs/v2/platform/aihosting/models/kolibri-1",
+            to: "/docs/v2/platform/aihosting/models/kolibri-1-1",
+          },
+        ],
         createRedirects(path) {
           let newPath = path;
           if (newPath.includes("/platform")) {
