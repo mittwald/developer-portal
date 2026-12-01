@@ -30,7 +30,7 @@ The following limitations apply:
 - Maximum output length: 65,536 tokens per request
 - Text only, no image or audio input
 - Languages other than German and English are not a training goal and work noticeably worse
-- `tool_choice="none"` doesn't remove the tools from the prompt. If the model writes a tool call anyway, it arrives as text in `content` instead of in `tool_calls`. To get an answer without tools, leave out `tools`, see [Tool calling](#tool-calling)
+- `tool_choice="none"` doesn't remove the tools from the prompt. When the question calls for a tool, the model writes the call anyway, and it arrives as text in `content` instead of in `tool_calls` (10 of 10 requests in our tests). To get an answer without tools, leave out `tools`, see [Tool calling](#tool-calling)
 - Output at `temperature` 0 is not reproducible between requests
 - The model's knowledge ends on June 18, 2026. Newer facts need tools or RAG
 
@@ -57,7 +57,7 @@ Set `max_tokens` to at least 32,768 with thinking on, lower the reasoning depth,
 
 ### Controlling reasoning depth {#reasoning-effort}
 
-Pass `reasoning_effort` inside `chat_template_kwargs`:
+Pass `reasoning_effort` inside `chat_template_kwargs`. A top-level `reasoning_effort` field works the same way, which helps with clients that can't set `chat_template_kwargs`:
 
 | Level            | Use for                                                     |
 | ---------------- | ----------------------------------------------------------- |
@@ -213,7 +213,7 @@ print(response.choices[0].message.tool_calls)
 
 `tool_choice="required"` and a named tool, such as `{"type": "function", "function": {"name": "get_weather"}}`, force a call. Use them when the prompt actually calls for the tool. If you force a call on a prompt that doesn't need one, for example a plain greeting, the arguments occasionally arrive as a JSON-encoded string instead of an object: in about 0.35 % of such requests in our tests. Parse `arguments` defensively in that case.
 
-`tool_choice="none"` leaves the tool list in the prompt. If the model decides to call a tool anyway, the call appears as text in `content`. If a request must not use tools, don't send the `tools` field at all.
+`tool_choice="none"` leaves the tool list in the prompt. When the question calls for a tool, the model calls it anyway, and the call appears as text in `content`. In our tests that happened in 10 of 10 requests. If a request must not use tools, don't send the `tools` field at all.
 
 ## Long contexts {#long-contexts}
 

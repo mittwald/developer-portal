@@ -29,7 +29,7 @@ Folgende Limitierungen gelten:
 - Maximale Ausgabelänge: 65.536 Token pro Anfrage
 - Nur Text, keine Bild- oder Audioeingabe
 - Andere Sprachen als Deutsch und Englisch waren kein Trainingsziel und funktionieren spürbar schlechter
-- `tool_choice="none"` nimmt die Tools nicht aus dem Prompt. Schreibt das Modell trotzdem einen Tool-Call, landet er als Text in `content` statt in `tool_calls`. Willst du eine Antwort ohne Tools, lass `tools` weg, siehe [Tool-Calling](#tool-calling)
+- `tool_choice="none"` nimmt die Tools nicht aus dem Prompt. Verlangt die Frage nach einem Tool, schreibt das Modell den Tool-Call trotzdem, und er landet als Text in `content` statt in `tool_calls` (in unseren Tests bei 10 von 10 Anfragen). Willst du eine Antwort ohne Tools, lass `tools` weg, siehe [Tool-Calling](#tool-calling)
 - Ausgaben bei `temperature` 0 sind zwischen zwei Anfragen nicht reproduzierbar
 - Das Wissen des Modells endet am 18. Juni 2026. Für neuere Fakten braucht es Tools oder RAG
 
@@ -56,7 +56,7 @@ Setz `max_tokens` mit Thinking auf mindestens 32.768, senke die Reasoning-Tiefe 
 
 ### Reasoning-Tiefe steuern {#reasoning-effort}
 
-Gib `reasoning_effort` in `chat_template_kwargs` mit:
+Gib `reasoning_effort` in `chat_template_kwargs` mit. Ein `reasoning_effort` auf oberster Ebene der Anfrage wirkt genauso, das hilft bei Clients, die `chat_template_kwargs` nicht setzen können:
 
 | Stufe             | Wofür                                                         |
 | ----------------- | ------------------------------------------------------------- |
@@ -212,7 +212,7 @@ print(response.choices[0].message.tool_calls)
 
 `tool_choice="required"` und ein benanntes Tool, etwa `{"type": "function", "function": {"name": "get_weather"}}`, erzwingen einen Aufruf. Nimm sie, wenn der Prompt das Tool auch wirklich braucht. Erzwingst du einen Aufruf bei einem Prompt, der keinen braucht, zum Beispiel bei einer bloßen Begrüßung, kommen die Argumente gelegentlich als JSON-String statt als Objekt an: in unseren Tests bei etwa 0,35 % solcher Anfragen. Lies `arguments` in diesem Fall tolerant ein.
 
-`tool_choice="none"` lässt die Tool-Liste im Prompt. Ruft das Modell trotzdem ein Tool auf, erscheint der Aufruf als Text in `content`. Darf eine Anfrage keine Tools nutzen, schick das Feld `tools` gar nicht erst mit.
+`tool_choice="none"` lässt die Tool-Liste im Prompt. Verlangt die Frage nach einem Tool, ruft das Modell es trotzdem auf, und der Aufruf erscheint als Text in `content`. In unseren Tests war das bei 10 von 10 Anfragen so. Darf eine Anfrage keine Tools nutzen, schick das Feld `tools` gar nicht erst mit.
 
 ## Lange Kontexte {#long-contexts}
 
