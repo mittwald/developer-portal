@@ -45,9 +45,9 @@ models:
       maxTokens: 32768
       temperature: 1.0
       topP: 1.0
-  - name: Kolibri-1
+  - name: Kolibri-1.1
     provider: openai
-    model: Kolibri-1
+    model: Kolibri-1.1
     apiBase: https://llm.aihosting.mittwald.de/v1
     apiKey: sk-your-api-key-here
     roles:
@@ -56,7 +56,7 @@ models:
       contextLength: 1048576
       maxTokens: 32768
       temperature: 1.0
-      topP: 0.97
+      topP: 0.99
       topK: 128
 context:
   - provider: code
@@ -75,9 +75,8 @@ The configuration adds two models:
 - **DeepSeek-V4.1-Flash-1017** for chat, edits, and Agent mode. It reads images and reasons
   before it answers, so `maxTokens` leaves room for the reasoning. If an answer stops before
   the model writes anything, raise `maxTokens`.
-- **Kolibri-1** for chat in German. It reads text only and calls tools only with
-  `tool_choice: "auto"`, so the configuration leaves out `tool_use`. Use DeepSeek-V4.1-Flash-1017
-  in Agent mode.
+- **Kolibri-1.1** for chat in German. It reads text only. The configuration uses it for chat
+  and leaves out `tool_use`; use DeepSeek-V4.1-Flash-1017 in Agent mode.
 
 Both models are in the [Testphase](/docs/v2/platform/aihosting/access-and-usage/lifecycle#testphase). For production use, choose `Qwen3.8-27B-NVFP4`
 (Stable) with `contextLength: 256000` instead.
