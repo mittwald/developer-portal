@@ -204,10 +204,19 @@ English/German parity rule of `writing-documentation` does not apply here. Its s
 4. For non-trivial MDX, run `npm run build` to catch MDX compile errors.
 
 Generation also rewrites tracked files unrelated to your change:
-`versioned_sidebars/version-v1-sidebars.json` and `src/openapi/openapi-*.json` (whenever the
-live spec has changed since the last sync, which a scheduled workflow commits). Revert them with
-`git checkout -- versioned_sidebars src/openapi` before committing, unless syncing them is the
-point of the change.
+`versioned_sidebars/version-v1-sidebars.json` and `src/openapi/openapi-v1.json`,
+`openapi-v2.json` and `openapi-v2-preview.json` (whenever the live spec has changed since the last
+sync, which a scheduled workflow commits). Unless syncing them is the point of the change, check
+`git diff` on these files first, so that edits made to them on purpose are not lost, and then
+revert only these generated files:
+
+```shellsession
+$ git checkout -- versioned_sidebars/version-v1-sidebars.json \
+    src/openapi/openapi-v1.json src/openapi/openapi-v2.json src/openapi/openapi-v2-preview.json
+```
+
+Never revert all of `src/openapi/`: it also contains hand-written code such as `specs.ts` and
+`slugFromTagName.ts`.
 
 The Prettier hook formats `.md`/`.mdx` files under `generator/overlays/` when edited with
 `Write`/`Edit`; `overlay.yaml` is not formatted, so keep its indentation consistent by hand.
