@@ -1,0 +1,92 @@
+---
+sidebar_label: Automatische App-Updates verwalten
+sidebar_position: 110
+title: Automatische App-Updates über die mStudio API verwalten
+description: Lerne, wie du automatische Updates für deine App-Installationen über die mStudio API aktivierst, deaktivierst und überwachst.
+tags:
+  - WordPress
+  - TYPO3
+---
+
+import OperationLink from "@site/src/components/OperationLink";
+import OperationHint from "@site/src/components/OperationHint";
+import OperationExample from "@site/src/components/OperationExample";
+
+Das mStudio kann verwaltete Apps wie WordPress, TYPO3 oder Nextcloud automatisch aktuell halten. Diese Anleitung zeigt dir, wie du automatische Updates über die API aktivierst, zum Beispiel für viele App-Installationen auf einmal, und wie du erkennst, dass ein automatisches Update fehlgeschlagen ist.
+
+## Voraussetzungen
+
+Um automatische Updates zu verwalten, benötigst du Folgendes:
+
+- Die ID einer bestehenden App-Installation, oder die Projekt-ID, wenn du alle App-Installationen eines Projekts bearbeiten möchtest ([wie du ein Projekt erstellst](../create-project))
+- Eine App, deren aktuelle Version automatische Updates unterstützt (siehe [unten](#find-supported))
+
+:::note
+
+Ersetze in den folgenden Beispielen `PROJECT_ID` und `APP_INSTALLATION_ID` durch deine tatsächlichen IDs. Beachte, dass es sich dabei um die **vollständigen IDs** (im UUID-Format) handeln muss und **nicht** um die Kurz-IDs (im Format `p-XXXXX` oder `a-XXXXX`).
+
+:::
+
+## So funktionieren automatische Updates {#how-it-works}
+
+- **Update-Bereich:** Auf welche Versionen eine App-Installation automatisch aktualisiert wird, legt mittwald pro App-Version fest. Die Eigenschaft `updateConstraint` der aktuellen App-Version (siehe <OperationLink tag="App" operation="app-get-appversion" />) enthält eine SemVer-Bedingung, die eine neuere Version erfüllen muss. Je nach Software umfasst das jede neue Version (WordPress), Minor- und Patch-Updates (Nextcloud, Matomo) oder nur Patch-Updates (TYPO3, Contao, Drupal, Joomla!, Shopware 6). Den Bereich selbst ändern kannst du nicht.
+- **Zeitpunkt:** Automatische Updates laufen direkt im Anschluss an das tägliche System-Backup des Projekts. Neue Versionen rollen wir nach und nach aus. Nicht jede App-Installation wird also am Tag der Veröffentlichung aktualisiert.
+- **Fehlschlag:** Schlägt ein automatisches Update fehl, wird die App-Installation auf die vorherige Version zurückgesetzt, die automatischen Updates für diese App-Installation werden angehalten, und die Administratoren und Entwickler des Projekts bekommen eine E-Mail.
+
+Plugins, Themes und Erweiterungen werden nicht automatisch aktualisiert.
+
+## App-Installationen finden, die automatische Updates unterstützen {#find-supported}
+
+Sowohl <OperationLink tag="App" operation="app-list-appinstallations" /> (für ein einzelnes Projekt) als auch <OperationLink tag="App" operation="app-list-appinstallations-for-user" /> (über alle Projekte, auf die du Zugriff hast) bieten dafür zwei Query-Parameter:
+
+- `autoUpdatesSupported=true` liefert nur App-Installationen, deren aktuelle App-Version automatische Updates unterstützt.
+- `autoUpdatesActivated=false` liefert nur App-Installationen, bei denen automatische Updates nicht aktiviert sind.
+
+Kombiniere beide Parameter, um alle App-Installationen zu erhalten, bei denen du automatische Updates aktivieren kannst:
+
+```
+GET /v2/projects/PROJECT_ID/app-installations?autoUpdatesSupported=true&autoUpdatesActivated=false
+```
+
+<OperationHint
+  tag="App"
+  operation={[
+    "app-list-appinstallations",
+    "app-list-appinstallations-for-user",
+  ]}
+/>
+
+## Automatische Updates aktivieren oder deaktivieren {#activate}
+
+Um automatische Updates für eine App-Installation zu aktivieren, verwende den <OperationLink tag="App" operation="app-patch-appinstallation" />-Endpunkt und setze die Eigenschaft `autoUpdatesActivated` auf `true`:
+
+<OperationExample
+  operation="app-patch-appinstallation"
+  pathParameters={{ appInstallationId: "APP_INSTALLATION_ID" }}
+  example={{
+    autoUpdatesActivated: true,
+  }}
+/>
+
+Zum Deaktivieren setzt du `autoUpdatesActivated` auf `false`. Um automatische Updates für viele App-Installationen auf einmal zu aktivieren, rufst du diesen Endpunkt für jede App-Installation auf, die die Abfrage [oben](#find-supported) liefert.
+
+:::caution
+
+Steht beim Aktivieren bereits ein Update innerhalb des Update-Bereichs an, wird es **sofort und ohne vorheriges Backup** installiert. Leg in diesem Fall vorher selbst ein Backup des Projekts an.
+
+:::
+
+<OperationHint tag="App" operation="app-patch-appinstallation" />
+
+## Fehlgeschlagene automatische Updates erkennen {#failures}
+
+Die App-Installation, die <OperationLink tag="App" operation="app-get-appinstallation" /> liefert, enthält folgende Eigenschaften:
+
+- `autoUpdatesActivated` gibt an, ob automatische Updates gerade aktiviert sind.
+- `autoUpdatesStoppedAfterFailure` ist `true`, wenn die automatischen Updates angehalten wurden, weil ein automatisches Update fehlgeschlagen ist. Der Wert wird zurückgesetzt, sobald du automatische Updates wieder aktivierst, und wird nicht gesetzt, wenn du automatische Updates bewusst deaktivierst.
+- `lastAutoUpdateFailedAt` enthält den Zeitpunkt des letzten fehlgeschlagenen automatischen Updates. Der Wert bleibt beim erneuten Aktivieren erhalten. Ob die automatischen Updates gerade angehalten sind, erkennst du deshalb an `autoUpdatesStoppedAfterFailure`.
+- `lastError` enthält den letzten Fehler, der bei einem Update aufgetreten ist, und wird bei Erfolg zurückgesetzt.
+
+Hast du die App-Installation geprüft, aktivierst du die automatischen Updates wieder wie [oben](#activate) beschrieben.
+
+<OperationHint tag="App" operation="app-get-appinstallation" />
