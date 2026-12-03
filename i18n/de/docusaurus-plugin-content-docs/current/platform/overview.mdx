@@ -5,6 +5,10 @@ description: Eine visuelle Übersicht der mittwald-Plattform-Entitätshierarchie
 ---
 
 import InteractiveMermaidDiagram from "@site/src/components/InteractiveMermaidDiagram";
+import {
+  SshHostKeyFingerprints,
+  SshKnownHosts,
+} from "@site/src/components/SshHostKeys";
 
 # Plattform-Übersicht: Entitätshierarchie
 
@@ -369,33 +373,31 @@ und Zugriffsstufen (Nur-Lesen oder Vollzugriff) beschränkt werden können. Sie 
 
 ### SSH-Hostschlüssel {#ssh-host-keys}
 
-Wenn du dich zum ersten Mal per SSH oder SFTP mit einem Projekt verbindest, zeigt dein SSH-Client den Fingerabdruck des **Hostschlüssels** des Servers an und fragt, ob du ihm vertraust. Vergleiche den Fingerabdruck mit der Liste unten, bevor du die Verbindung bestätigst. Manche SFTP-Clients, Geräte und CI-Pipelines brauchen den Fingerabdruck oder den Hostschlüssel auch schon vorab.
+Wenn du dich zum ersten Mal per SSH oder SFTP mit einem Projekt verbindest, zeigt dein SSH-Client den Fingerabdruck des **Hostschlüssels** des Servers an und fragt, ob du ihm vertraust. Manche SFTP-Clients, Geräte und CI-Pipelines brauchen den Hostschlüssel oder seinen Fingerabdruck auch schon vorab.
 
-Der SSH-Hostname deines Projekts hat die Form `ssh.<cluster>.project.host`. Du findest ihn im mStudio in deinem Projekt unter „SSH/SFTP“. Alle Projekte, Apps und Container auf demselben Cluster haben denselben Hostschlüssel. Er ist ein RSA-Schlüssel (2048 Bit), andere Schlüsseltypen werden nicht angeboten.
+Der SSH-Hostname deines Projekts hat die Form `ssh.<cluster>.project.host`. Du findest ihn im mStudio in deinem Projekt unter „SSH/SFTP“. Alle Projekte, Apps und Container auf demselben Cluster haben denselben Hostschlüssel. Es handelt sich um einen RSA-Schlüssel (2048 Bit); andere Schlüsseltypen werden nicht angeboten.
 
-| SSH-Hostname                   | SHA256-Fingerabdruck                                 |
-| ------------------------------ | ---------------------------------------------------- |
-| `ssh.altgemeinde.project.host` | `SHA256:N0P0tAALCcX+IFhYQGZ39h6uoE8lQ3VOIgTQ110Aidw` |
-| `ssh.fabbenstedt.project.host` | `SHA256:1t4Gslc+NvEHX0ufDbgLkiPkmzGfWWxDLJXd8Ilp0Wo` |
-| `ssh.fiestel.project.host`     | `SHA256:H3KPsU0x8p54HqFGTzmZ19LXCKAKr4+fBvQu5rdEs80` |
-| `ssh.frotheim.project.host`    | `SHA256:HCNzCmDgVYxvjt6TSOYpa3tzVNV9NxwStoH6K30V+Bk` |
-| `ssh.gestringen.project.host`  | `SHA256:9MRNK8TlHVzaxDFjO/7z31mE9caAhaVjUs7scmRXXLQ` |
-| `ssh.hedem.project.host`       | `SHA256:LhQm0qtxkfs9fwN//TFAFrzjBhl+vdztEYwcSBa4tRE` |
-| `ssh.isenstedt.project.host`   | `SHA256:2e4ZJpjINbCLLMQBNeWw6LS6wl3CA974XiAcrhsvGOc` |
-| `ssh.lashorst.project.host`    | `SHA256:6qTxs0KIeCaLh+laCjKwj769GqC0TeHAQOpi4oyedVo` |
-| `ssh.mittwald.project.host`    | `SHA256:dFOyVlFrqmkn1Xl+6bUohjQ/a9/QJ5on/pqck0OL/Cw` |
-| `ssh.schmalge.project.host`    | `SHA256:BM31qCngFYIkSUoVWTRc+KSPnbirV6sMLdqstmOAY0M` |
-| `ssh.vehlage.project.host`     | `SHA256:DQWMOZNbShFqWuw8hsVh5iLXW+2iqwSMBT3pU60aHpA` |
+#### `known_hosts`-Datei {#ssh-known-hosts}
 
-Den Fingerabdruck des Hostschlüssels, der dir angeboten wird, zeigst du mit diesem Befehl auf deinem lokalen Rechner an:
+Alle Hostschlüssel veröffentlichen wir als fertige `known_hosts`-Datei unter [`https://developer.mittwald.de/ssh/known_hosts`](pathname:///ssh/known_hosts). Mit OpenSSH fügst du sie auf deinem lokalen Rechner zu deinen bekannten Hosts hinzu:
 
 ```shellsession
-user@local $ ssh-keyscan ssh.<cluster>.project.host 2>/dev/null | ssh-keygen -lf -
+user@local $ curl -fsSL https://developer.mittwald.de/ssh/known_hosts >> ~/.ssh/known_hosts
 ```
+
+In einer CI-Pipeline kopierst du stattdessen die Zeile für deinen Cluster in ein Secret oder eine Variable (ein Beispiel steht im [Deployer-Guide](/docs/v2/guides/deployment/deployer#host-key-verification-failed)). Die Datei enthält diese Zeilen:
+
+<SshKnownHosts />
+
+#### Fingerabdrücke {#ssh-host-key-fingerprints}
+
+Programme wie WinSCP, FileZilla oder PuTTY und viele SFTP-Geräte zeigen oder erwarten stattdessen den Fingerabdruck:
+
+<SshHostKeyFingerprints />
 
 :::note
 
-Vergleiche den Fingerabdruck Zeichen für Zeichen. Groß- und Kleinschreibung zählt, und `0` (Null) und `O` (Buchstabe) werden leicht verwechselt. Stimmt der Fingerabdruck nicht überein, verbinde dich nicht und melde dich bei unserem Support.
+Wenn du einen Fingerabdruck von Hand vergleichst, vergleiche ihn Zeichen für Zeichen. Groß- und Kleinschreibung zählt, und `0` (Null) und `O` (Buchstabe) werden leicht verwechselt. Stimmt der Fingerabdruck nicht überein, verbinde dich nicht und melde dich bei unserem Support.
 
 :::
 

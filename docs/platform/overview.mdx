@@ -5,6 +5,10 @@ description: A visual overview of the mittwald platform's entity hierarchy, work
 ---
 
 import InteractiveMermaidDiagram from "@site/src/components/InteractiveMermaidDiagram";
+import {
+  SshHostKeyFingerprints,
+  SshKnownHosts,
+} from "@site/src/components/SshHostKeys";
 
 # Platform Overview: Entity Hierarchy
 
@@ -370,33 +374,31 @@ and access levels (read-only or full). They are primarily used for file deployme
 
 ### SSH host keys {#ssh-host-keys}
 
-When you connect to a project via SSH or SFTP for the first time, your SSH client shows the fingerprint of the server's **host key** and asks whether you trust it. Compare this fingerprint with the list below before you confirm the connection. Some SFTP clients, devices and CI pipelines also need the fingerprint or the host key ahead of time.
+When you connect to a project via SSH or SFTP for the first time, your SSH client shows the fingerprint of the server's **host key** and asks whether you trust it. Some SFTP clients, devices and CI pipelines also need the host key or its fingerprint ahead of time.
 
-The SSH hostname of your project has the form `ssh.<cluster>.project.host`. You can find it in the mStudio in your project under "SSH/SFTP". All projects, apps and containers on the same cluster share the same host key. The host key is an RSA key (2048 bit); other key types are not offered.
+The SSH hostname of your project has the form `ssh.<cluster>.project.host`. You can find it in the mStudio in your project under "SSH/SFTP". All projects, apps and containers on the same cluster share the same host key. It is an RSA key (2048 bit); other key types are not offered.
 
-| SSH hostname                   | SHA256 fingerprint                                   |
-| ------------------------------ | ---------------------------------------------------- |
-| `ssh.altgemeinde.project.host` | `SHA256:N0P0tAALCcX+IFhYQGZ39h6uoE8lQ3VOIgTQ110Aidw` |
-| `ssh.fabbenstedt.project.host` | `SHA256:1t4Gslc+NvEHX0ufDbgLkiPkmzGfWWxDLJXd8Ilp0Wo` |
-| `ssh.fiestel.project.host`     | `SHA256:H3KPsU0x8p54HqFGTzmZ19LXCKAKr4+fBvQu5rdEs80` |
-| `ssh.frotheim.project.host`    | `SHA256:HCNzCmDgVYxvjt6TSOYpa3tzVNV9NxwStoH6K30V+Bk` |
-| `ssh.gestringen.project.host`  | `SHA256:9MRNK8TlHVzaxDFjO/7z31mE9caAhaVjUs7scmRXXLQ` |
-| `ssh.hedem.project.host`       | `SHA256:LhQm0qtxkfs9fwN//TFAFrzjBhl+vdztEYwcSBa4tRE` |
-| `ssh.isenstedt.project.host`   | `SHA256:2e4ZJpjINbCLLMQBNeWw6LS6wl3CA974XiAcrhsvGOc` |
-| `ssh.lashorst.project.host`    | `SHA256:6qTxs0KIeCaLh+laCjKwj769GqC0TeHAQOpi4oyedVo` |
-| `ssh.mittwald.project.host`    | `SHA256:dFOyVlFrqmkn1Xl+6bUohjQ/a9/QJ5on/pqck0OL/Cw` |
-| `ssh.schmalge.project.host`    | `SHA256:BM31qCngFYIkSUoVWTRc+KSPnbirV6sMLdqstmOAY0M` |
-| `ssh.vehlage.project.host`     | `SHA256:DQWMOZNbShFqWuw8hsVh5iLXW+2iqwSMBT3pU60aHpA` |
+#### `known_hosts` file {#ssh-known-hosts}
 
-To display the fingerprint of the host key presented to you, run the following command on your local machine:
+We publish all host keys as a ready-to-use `known_hosts` file at [`https://developer.mittwald.de/ssh/known_hosts`](pathname:///ssh/known_hosts). With OpenSSH, add it to your known hosts on your local machine:
 
 ```shellsession
-user@local $ ssh-keyscan ssh.<cluster>.project.host 2>/dev/null | ssh-keygen -lf -
+user@local $ curl -fsSL https://developer.mittwald.de/ssh/known_hosts >> ~/.ssh/known_hosts
 ```
+
+In a CI pipeline, copy the line for your cluster into a secret or variable instead (see the [Deployer guide](/docs/v2/guides/deployment/deployer#host-key-verification-failed) for an example). The file contains these lines:
+
+<SshKnownHosts />
+
+#### Fingerprints {#ssh-host-key-fingerprints}
+
+Clients such as WinSCP, FileZilla or PuTTY, and many SFTP devices, show or expect the fingerprint instead:
+
+<SshHostKeyFingerprints />
 
 :::note
 
-Compare the fingerprint character by character. Upper and lower case matter, and `0` (zero) and `O` (letter) are easily confused. If the fingerprint does not match, do not connect and contact our support.
+When you compare a fingerprint by hand, compare it character by character. Upper and lower case matter, and `0` (zero) and `O` (letter) are easily confused. If the fingerprint does not match, do not connect and contact our support.
 
 :::
 
