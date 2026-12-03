@@ -275,7 +275,7 @@ This issue is caused by Deployers [SSH multiplexing feature](https://deployer.or
 This issue is caused by the SSH client not being able to verify the [host key](https://csrc.nist.gov/glossary/term/host_key) of the mittwald platform. To fix this issue, you can add the mittwald platform's host key to your known hosts file. You can do this by running the following command on your local machine (replace `[hostname]` with the actual SSH hostname):
 
 ```shell-session
-$ ssh-keyscan [hostname] >> ~/.ssh/known-hosts
+$ ssh-keyscan [hostname] >> ~/.ssh/known_hosts
 ```
 
 Alternatively, you can configure your SSH client to automatically accept unknown host keys by setting the `StrictHostKeyChecking` option to `accept-new` in your SSH configuration file (usually `~/.ssh/config`).
@@ -284,7 +284,7 @@ Alternatively, you can configure your SSH client to automatically accept unknown
 $ echo "StrictHostKeyChecking accept-new" >> ~/.ssh/config
 ```
 
-From a security perspective, it is recommended to add the host key ahead-of-time, as described in the first solution. In a CI environment, you can add the host key statically as a secret or environment variable, and then write it to the known hosts file before running the deployment:
+From a security perspective, it is recommended to add the host key ahead-of-time, as described in the first solution, and to compare its fingerprint with the [list of mittwald SSH host keys](/docs/v2/platform/overview#ssh-host-keys) (`ssh-keyscan [hostname] | ssh-keygen -lf -`). In a CI environment, you can add the host key statically as a secret or environment variable, and then write it to the known hosts file before running the deployment:
 
 <Tabs groupId="ci-solution">
   <TabItem value="github" label="GitHub Actions">
@@ -301,7 +301,7 @@ From a security perspective, it is recommended to add the host key ahead-of-time
     - name: Deploy SSH host key
       run: |
         mkdir -p ~/.ssh
-        echo "${{ secrets.MITTWALD_SSH_HOST_KEY }}" > ~/.ssh/known-hosts
+        echo "${{ secrets.MITTWALD_SSH_HOST_KEY }}" > ~/.ssh/known_hosts
     ```
 
   </TabItem>
@@ -321,7 +321,7 @@ From a security perspective, it is recommended to add the host key ahead-of-time
       stage: deploy
       before_script:
         # [...]
-        - echo "$MITTWALD_SSH_HOST_KEY" > ~/.ssh/known-hosts
+        - echo "$MITTWALD_SSH_HOST_KEY" > ~/.ssh/known_hosts
     ```
 
   </TabItem>

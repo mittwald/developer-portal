@@ -265,7 +265,7 @@ Dieses Problem wird durch das [SSH-Multiplexing-Feature](https://deployer.org/do
 Dieser Fehler wird dadurch verursacht, dass der SSH-Client den [Hostschlüssel](https://csrc.nist.gov/glossary/term/host_key) der mittwald-Plattform nicht verifizieren kann. Um dieses Problem zu beheben, kannst du den Hostschlüssel der mittwald-Plattform zu deiner `known_hosts`-Datei hinzufügen. Führe dazu den folgenden Befehl auf deinem lokalen Rechner aus (ersetze `[hostname]` durch den tatsächlichen SSH-Hostnamen):
 
 ```shell-session
-$ ssh-keyscan [hostname] >> ~/.ssh/known-hosts
+$ ssh-keyscan [hostname] >> ~/.ssh/known_hosts
 ```
 
 Alternativ kannst du deinen SSH-Client so konfigurieren, dass er unbekannte Hostschlüssel automatisch akzeptiert, indem du die `StrictHostKeyChecking`-Option in deiner SSH-Konfigurationsdatei auf `accept-new` setzt (normalerweise `~/.ssh/config`).
@@ -274,7 +274,7 @@ Alternativ kannst du deinen SSH-Client so konfigurieren, dass er unbekannte Host
 $ echo "StrictHostKeyChecking accept-new" >> ~/.ssh/config
 ```
 
-Aus dem Security-Blickwinkel ist es empfehlenswert, den Hostschlüssel im Voraus hinzuzufügen, wie im ersten Lösungsvorschlag beschrieben. In einer CI-Umgebung kannst du den Hostschlüssel statisch als Secret oder Umgebungsvariable hinzufügen, und dann vor dem Deployment in die `known_hosts`-Datei schreiben:
+Aus dem Security-Blickwinkel ist es empfehlenswert, den Hostschlüssel im Voraus hinzuzufügen, wie im ersten Lösungsvorschlag beschrieben, und seinen Fingerabdruck mit der [Liste der SSH-Hostschlüssel von mittwald](/docs/v2/platform/overview#ssh-host-keys) zu vergleichen (`ssh-keyscan [hostname] | ssh-keygen -lf -`). In einer CI-Umgebung kannst du den Hostschlüssel statisch als Secret oder Umgebungsvariable hinzufügen, und dann vor dem Deployment in die `known_hosts`-Datei schreiben:
 
 <Tabs groupId="ci-solution">
   <TabItem value="github" label="GitHub Actions">
@@ -291,7 +291,7 @@ Aus dem Security-Blickwinkel ist es empfehlenswert, den Hostschlüssel im Voraus
     - name: Deploy SSH host key
       run: |
         mkdir -p ~/.ssh
-        echo "${{ secrets.MITTWALD_SSH_HOST_KEY }}" > ~/.ssh/known-hosts
+        echo "${{ secrets.MITTWALD_SSH_HOST_KEY }}" > ~/.ssh/known_hosts
     ```
 
   </TabItem>
@@ -311,7 +311,7 @@ Aus dem Security-Blickwinkel ist es empfehlenswert, den Hostschlüssel im Voraus
       stage: deploy
       before_script:
         # [...]
-        - echo "$MITTWALD_SSH_HOST_KEY" > ~/.ssh/known-hosts
+        - echo "$MITTWALD_SSH_HOST_KEY" > ~/.ssh/known_hosts
     ```
 
   </TabItem>
