@@ -145,7 +145,8 @@ Voraussetzungen:
 - Eine mit KI entwickelte App mit einem GitHub-Repository
 - Ein mittwald-Hosting-Konto mit aktivierten Container-Hosting-Funktionen
 - Grundlegendes Verständnis von Git und GitHub
-- mittwald-CLI installiert und konfiguriert
+- [mittwald-CLI](/docs/v2/cli/usage/install/) in Version 1.31 oder neuer, installiert und konfiguriert
+- [Docker](https://docs.docker.com/get-started/get-docker/) und [Railpack](https://railpack.com) auf deinem Rechner installiert
 - mittwald Skills installiert und für deinen Code-Agenten aktiviert
   (optional, aber empfohlen für Fehlerbehebung und Unterstützung während der Bereitstellung)
 
@@ -171,20 +172,27 @@ zum lokalen Ausführen deiner App zu identifizieren, indem sie die Projektstrukt
    user@local $ git status
    ```
 
-3. Verwende in deinem App-Ordner die mittwald-CLI, um ein Projekt zu erstellen und das Bereitstellungskommando auszuführen.
+3. Installiere das [`zerodeploy`-Plugin](https://github.com/mittwald/cli-plugin-zerodeploy) für die mittwald-CLI. Das musst du nur einmal tun.
+
+   ```shellsession
+   user@local $ mw plugins install zerodeploy
+   ```
+
+4. Verwende in deinem App-Ordner die mittwald-CLI, um ein Projekt zu erstellen und das Bereitstellungskommando auszuführen.
 
    ```shellsession
    user@local $ mw project create --description=<project-name> --update-context
-   user@local $ mw experimental deploy
+   user@local $ mw zerodeploy run
    ```
 
 :::note
-Beachte, dass der hier verwendete Befehl im `experimental`-Namespace implementiert ist.
-Das bedeutet, dass er sich noch in Entwicklung befindet und sich entsprechend ändern kann.
-Während der zugrunde liegende Code stabil ist, können sich die Befehlsschnittstelle und das Verhalten weiterentwickeln,
-wenn wir Feedback sammeln und die Funktion iterativ verbessern.
-Wir empfehlen dir, die aktuelle Dokumentation auf mögliche Updates oder Änderungen
-des Deployment-Prozesses zu prüfen.
+Das `zerodeploy`-Plugin ist noch experimentell. Seine Befehlsschnittstelle und sein Verhalten
+können sich daher zwischen Minor-Versionen ändern, während wir Feedback sammeln und die Funktion iterativ verbessern.
+Mit `mw zerodeploy run --help` siehst du alle verfügbaren Optionen; weitere Details findest du in der
+[Dokumentation des Plugins](https://github.com/mittwald/cli-plugin-zerodeploy).
+Falls du die CLI mit Homebrew installiert hast, aktualisierst du das Plugin mit `mw plugins update`.
+
+Das Plugin ersetzt den Befehl `mw experimental deploy`, der aus der CLI entfernt wird.
 :::
 
 Die erste Bereitstellung dauert einige Minuten, während die App gebaut und die Hosting-Umgebung eingerichtet wird.

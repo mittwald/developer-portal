@@ -42,11 +42,12 @@ Wenn du dir unsicher bist, wie das zusammenhängt, wirf einen Blick auf den [Pla
 
 **Verwende es, wenn:** du mit möglichst wenig Konfiguration von einem Git-Repository zu einer laufenden Anwendung kommen willst, ohne ein Dockerfile oder eine Stack-Definition zu schreiben.
 
-Das Zero-Conf-Deployment analysiert deinen Quellcode, leitet daraus ab, wie er gebaut und gestartet wird, und deployt das Ergebnis in das Container-Hosting. Du kannst es manuell von deinem Rechner aus ausführen:
+Das Zero-Conf-Deployment analysiert deinen Quellcode, leitet daraus ab, wie er gebaut und gestartet wird, und deployt das Ergebnis in das Container-Hosting. Du kannst es manuell von deinem Rechner aus ausführen, und zwar mit dem [`zerodeploy`-Plugin](https://github.com/mittwald/cli-plugin-zerodeploy) für die mittwald-CLI (dafür brauchst du die [mittwald-CLI](/docs/v2/cli/usage/install/) in Version 1.31 oder neuer sowie Docker und [Railpack](https://railpack.com) auf deinem Rechner):
 
 ```shellsession
+user@local $ mw plugins install zerodeploy
 user@local $ mw project create --description=my-project --update-context
-user@local $ mw experimental deploy
+user@local $ mw zerodeploy run
 ```
 
 Sobald das funktioniert, kannst du es mit der [`mittwald/zerodeploy-action`](/docs/v2/guides/deployment/container-actions/#deploy-mit-zerodeploy-action) automatisieren, die denselben Build bei jedem Push ausführt.
