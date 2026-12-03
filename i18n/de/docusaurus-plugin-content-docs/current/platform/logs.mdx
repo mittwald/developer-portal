@@ -1,0 +1,33 @@
+---
+title: Logs eines Projekts
+sidebar_label: Logs
+sidebar_position: 15
+description: Welche Logs ein Projekt schreibt, was drinsteht, wie IP-Adressen gekürzt werden und wie lange die Logs aufbewahrt werden.
+tags:
+  - Logs
+  - Privacy
+---
+
+Jedes Projekt schreibt Logs nach `/var/log` in seiner Hosting-Umgebung. Du kannst sie per SSH oder SFTP lesen. Diese Seite beschreibt, was in den Logs steht und wie lange sie aufbewahrt werden — zum Beispiel, wenn du diese Angaben für deine Datenschutzerklärung brauchst.
+
+## Webserver-Logs {#webserver-logs}
+
+Der Webserver deines Projekts schreibt ein Zugriffslog nach `/var/log/http/access.log` und ein Fehlerlog nach `/var/log/http/error.log`.
+
+- **Inhalt des Zugriffslogs:** die gekürzte IP-Adresse, ggf. der Benutzer eines Verzeichnisschutzes, der Zeitpunkt, die Anfrage (Methode, Pfad samt Query-String, Protokoll), der Statuscode, die Größe der Antwort, der Referrer, der User-Agent und der aufgerufene Hostname.
+- **Kürzung der IP-Adressen:** IP-Adressen werden gekürzt, bevor sie geschrieben werden — bei IPv4 wird das letzte Oktett auf `0` gesetzt, bei IPv6 bleiben nur die ersten 48 Bit erhalten. Das gilt auch für das Fehlerlog. Vollständige IP-Adressen stehen in keinem Projekt-Log.
+
+## Weitere Logs {#other-logs}
+
+- **Cronjobs:** Die Ausgabe deiner [Cronjobs](/docs/v2/platform/overview#cronjob) landet in `/var/log/cronjobs/`.
+- **Container:** Die Logs deiner [Container](/docs/v2/platform/workloads/containers) liegen in `/var/log/container/`. Sie werden rotiert, sobald sie größer als 30 MB sind.
+
+## Aufbewahrung {#retention}
+
+| Log                                    | Aufbewahrung                |
+| -------------------------------------- | --------------------------- |
+| Webserver-Logs (`/var/log/http/`)      | 30 Tage, täglich archiviert |
+| Container-Logs (`/var/log/container/`) | 30 Tage nach der Rotation   |
+| Cronjob-Logs (`/var/log/cronjobs/`)    | 7 Tage                      |
+
+Die Logs sind außerdem Teil deiner [Projekt-Backups](/docs/v2/platform/overview#backup-schedule) und bleiben so lange erhalten wie die Backups, in denen sie stecken. Eine eigene Aufbewahrungsdauer nur für Logs lässt sich nicht einstellen.
