@@ -145,7 +145,8 @@ Prerequisites:
 - An AI-developed app with a GitHub repository
 - A mittwald hosting account with container hosting capabilities enabled
 - Basic understanding of Git and GitHub
-- mittwald CLI installed and configured
+- [mittwald CLI](/docs/v2/cli/usage/install/) in version 1.31.1 or newer, installed and configured
+- [Docker](https://docs.docker.com/get-started/get-docker/) and [Railpack](https://railpack.com) installed on your machine
 - mittwald skills installed and enabled for your code agent of choice
   (optional but recommended for troubleshooting and guidance during deployment)
 
@@ -171,20 +172,27 @@ to run your app locally by analyzing the project structure and configuration fil
    user@local $ git status
    ```
 
-3. In your app folder, use the mittwald CLI to create a project and run the deployment command.
+3. Install the [`zerodeploy` plugin](https://github.com/mittwald/cli-plugin-zerodeploy) for the mittwald CLI. You only need to do this once.
+
+   ```shellsession
+   user@local $ mw plugins install zerodeploy
+   ```
+
+4. In your app folder, use the mittwald CLI to create a project and run the deployment command.
 
    ```shellsession
    user@local $ mw project create --description=<project-name> --update-context
-   user@local $ mw experimental deploy
+   user@local $ mw zerodeploy run
    ```
 
 :::note
-Note that the command used here is implemented in the `experimental` namespace,
-which means that it is still in development and may be subject to change.
-While the underlying code is stable, the command interface and behavior may evolve
-as we gather feedback and iterate on the feature.
-We recommend checking the latest documentation for any updates or changes to
-the deployment process.
+The `zerodeploy` plugin is still experimental, so its command interface and behavior
+may change between minor versions as we gather feedback and iterate on the feature.
+Run `mw zerodeploy run --help` to see all available options, and refer to the
+[plugin documentation](https://github.com/mittwald/cli-plugin-zerodeploy) for details.
+If you installed the CLI using Homebrew, use `mw plugins update` to update the plugin.
+
+The plugin replaces the `mw experimental deploy` command, which is being removed from the CLI.
 :::
 
 Initial deployment takes a few minutes while the app is built and the hosting environment is set up.
