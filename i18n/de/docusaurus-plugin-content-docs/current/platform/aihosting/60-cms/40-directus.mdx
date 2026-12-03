@@ -12,19 +12,22 @@ title: Directus
 
 Stelle sicher, dass du Directus Version 11.15.0 oder höher verwendest, da diese Version die Multi-Provider-KI-Unterstützung einschließlich OpenAI-kompatibler Endpunkte eingeführt hat.
 
+Ab Directus 12 benötigen OpenAI-kompatible Provider („Custom LLM“) eine [Lizenz](https://directus.com/docs/licensing/overview), die sie enthält: Enterprise oder den kostenlosen [Open Innovation Grant](https://directus.com/oig) für Organisationen mit weniger als 5 Mio. US-Dollar Jahresumsatz und weniger als 50 Beschäftigten. Ohne Lizenz läuft Directus im Core-Tarif, in dem die Einstellungen für OpenAI-kompatible Provider schreibgeschützt sind.
+
 Falls du noch keinen API-Schlüssel hast, folge der [mittwald AI Hosting Zugangsanleitung](../../access-and-usage/access), um einen über dein mStudio-Dashboard zu generieren.
 
 ### Konfiguration {#configuration}
 
-Der KI-Assistent in Directus wird über die Admin-Einstellungsoberfläche konfiguriert. Navigiere zu **Einstellungen** → **AI** in deinem Directus-Admin-Panel, um die [OpenAI-kompatible Provider-Konfiguration](https://directus.io/docs/guides/ai/assistant/setup#openai-compatible-providers) aufzurufen.
+Der KI-Assistent in Directus wird über die Admin-Einstellungsoberfläche konfiguriert. Navigiere zu **Einstellungen** → **AI** in deinem Directus-Admin-Panel, um die [OpenAI-kompatible Provider-Konfiguration](https://directus.com/docs/guides/ai/assistant/setup#openai-compatible-providers) aufzurufen.
 
 #### Schritt 1: Provider konfigurieren {#step-1-configure-provider}
 
 Konfiguriere in den KI-Einstellungen den OpenAI-kompatiblen Provider mit den folgenden Werten:
 
+- **Provider Name**: Ein Anzeigename, z. B. `mittwald`
 - **Base URL**: Gib `https://llm.aihosting.mittwald.de/v1` ein
 - **API Key**: Gib deinen mittwald AI Hosting API-Schlüssel ein
-- **Model**: Gib die Modell-ID ein, die du verwenden möchtest, z. B. `Ministral-3-14B-Instruct-2512`
+- **Models**: Lege für jedes Modell, das du verwenden möchtest, einen Eintrag an. Trage unter **Model ID** die Modell-ID ein, z. B. `Ministral-3-14B-Instruct-2512`, unter **Name** einen Anzeigenamen, z. B. `Ministral`, und unter **Context Limit** die maximale Kontextlänge von der Seite des Modells. Model ID und Name sind Pflichtfelder. Aktiviere **Supports Reasoning** für Reasoning-Modelle.
 
 Das System hängt automatisch `/chat/completions` an die Base URL an, wenn Anfragen gestellt werden. Füge dieses Pfadsegment daher nicht im Base URL-Feld ein.
 
@@ -34,11 +37,11 @@ Stelle nach der Konfiguration des Providers sicher, dass der KI-Assistent aktivi
 
 ### Verfügbare Modelle {#available-models}
 
-Du kannst jedes chat-fähige Modell von mittwald AI Hosting mit Directus verwenden. Empfohlene Modelle sind:
+Der KI-Assistent arbeitet mit Tool-Aufrufen. Wähle daher ein Chat-Modell von mittwald AI Hosting, das Tool Calling unterstützt. Directus sendet keine Dateianhänge an OpenAI-kompatible Provider, Bildeingaben spielen hier also keine Rolle. Empfohlene Modelle sind:
 
-- `Ministral-3-14B-Instruct-2512` — Allzweckmodell mit Vision-Unterstützung
-- `gpt-oss-120b` — Modell nur für Text, mit dem Lifecycle LTS
-- `DeepSeek-V4.1-Flash-1017` — Das größte Modell in unserem Angebot, mit Reasoning- und Vision-Unterstützung
+- `Ministral-3-14B-Instruct-2512` — Allzweckmodell
+- `gpt-oss-120b` — Reasoning-Modell mit dem Lifecycle LTS
+- `DeepSeek-V4.1-Flash-1017` — Das größte Modell in unserem Angebot, mit Reasoning-Unterstützung
 - `Kolibri-1.1` — Reasoning-Modell für Deutsch und Englisch, für deutsche Texte, Übersetzungen und SEO-Beschreibungen; nur Text
 
 `DeepSeek-V4.1-Flash-1017` und `Kolibri-1.1` sind in der [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). Für den Produktivbetrieb wähle ein Stable- oder LTS-Modell. Beide denken standardmäßig nach, bevor sie antworten, Antworten dauern daher länger.
