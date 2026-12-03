@@ -14,7 +14,7 @@ import OperationExample from "@site/src/components/OperationExample";
 
 mStudio can keep managed apps like WordPress, TYPO3 or Nextcloud up to date automatically. This guide explains how to activate automatic updates via the API, for example for many app installations at once, and how to find out whether an automatic update has failed.
 
-## Prerequisites
+## Prerequisites {#prerequisites}
 
 To manage automatic updates, you will need to have the following:
 
@@ -34,6 +34,12 @@ In the following examples, substitute `PROJECT_ID` and `APP_INSTALLATION_ID` wit
 - **Failures:** If an automatic update fails, the app installation is reset to its previous version, automatic updates are stopped for this app installation, and the project's administrators and developers are notified by email.
 
 Plugins, themes and extensions are not updated automatically.
+
+:::note
+
+App installations also have an `updatePolicy` property (`none`, `patchLevel` or `all`). It has no effect on automatic app updates: whether an app installation is updated automatically is controlled by `autoUpdatesActivated` alone, the range by `updateConstraint`.
+
+:::
 
 ## Find app installations that support automatic updates {#find-supported}
 
@@ -68,11 +74,13 @@ To activate automatic updates for an app installation, use the <OperationLink ta
   }}
 />
 
-To deactivate automatic updates, set `autoUpdatesActivated` to `false`. To activate automatic updates for many app installations at once, call this endpoint for each app installation returned by the query [above](#find-supported).
+To deactivate automatic updates, set `autoUpdatesActivated` to `false`. To activate automatic updates for many app installations at once, call this endpoint for each app installation returned by the query [above](#find-supported). The list endpoints are paginated: use the `limit` and `skip` (or `page`) query parameters and the `X-Pagination-TotalCount` response header to fetch all pages, otherwise you will only activate automatic updates for the first page of results.
 
 :::caution
 
-If an update within the update range is already pending when you activate automatic updates, it is installed **immediately and without a preceding backup**. Create a backup of the project first if you are activating automatic updates for an app installation with a pending update.
+If an update within the update range is already pending when you activate automatic updates, it is installed **immediately and without a preceding backup**. Create a backup of the project first using <OperationLink tag="Backup" operation="backup-create-project-backup" /> if you are activating automatic updates for an app installation with a pending update.
+
+The `updateAvailable` property of the app installation does not tell you whether such an update is pending, because it also covers updates outside the update range. To check, list the newer versions with <OperationLink tag="App" operation="app-list-update-candidates-for-appversion" /> and compare them with the `updateConstraint` of the current app version.
 
 :::
 
