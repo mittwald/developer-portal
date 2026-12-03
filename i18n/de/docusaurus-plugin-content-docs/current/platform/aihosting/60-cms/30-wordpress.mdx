@@ -62,13 +62,14 @@ Um stattdessen eine Umgebungsvariable zu setzen, hinterlege sie in der Konfigura
 
 #### Schritt 3: KI-Funktionen aktivieren (bei Verwendung des AI-Plugins) {#step-3-enable-features}
 
-Falls du das AI-Plugin installiert hast, navigiere zu **Einstellungen** -> **AI**. Aktiviere dort zunächst die KI-Funktionalität global und anschließend die einzelnen Funktionen, die du nutzen möchtest — das Plugin liefert sie als optionale Experimente aus, es ist also nichts aktiv, bevor du es einschaltest. Verfügbare Funktionen umfassen:
+Falls du das AI-Plugin installiert hast, navigiere zu **Einstellungen** -> **AI** und aktiviere die Funktionen und Experimente, die du nutzen möchtest. Es ist nichts aktiv, bevor du es einschaltest. Verfügbare Funktionen umfassen:
 
 - **Titelgenerierung**: Generiere Titelvorschläge mit einem einzigen Klick im Beitragseditor
 - **Auszugsgenerierung**: Erstelle automatisch prägnante Zusammenfassungen für deine Beiträge
 - **Inhaltszusammenfassung**: Fasse lange Inhalte in übersichtliche Übersichten zusammen
 - **Alt-Text-Generierung**: Generiere beschreibende Alt-Texte für Bilder zur Verbesserung der Barrierefreiheit
-- **Bildgenerierung**: Erstelle und bearbeite Bilder aus Beitragsinhalten (erfordert einen Connector mit Unterstützung für Bildgenerierung; der mittwald-Connector unterstützt sie nicht)
+- **Text-to-Speech**: Erzeuge eine Audioversion eines Beitrags
+- **Bildgenerierung und -bearbeitung**: Erstelle und bearbeite Bilder aus Beitragsinhalten (erfordert einen Connector mit Unterstützung für Bildgenerierung; der mittwald-Connector unterstützt sie nicht)
 - **Kommentarmoderation**: Moderiere Kommentare automatisch basierend auf Toxizitätserkennung
 
 Eine vollständige Liste aller aktuell verfügbaren Funktionen findest du auf der [offiziellen Plugin-Seite](https://wordpress.org/plugins/ai/).
@@ -77,27 +78,29 @@ Speichere deine Einstellungen nach dem Aktivieren der gewünschten Funktionen.
 
 ### KI-Funktionen verwenden {#using-ai-features}
 
-Alle KI-Funktionen in WordPress sind Opt-in und erfordern manuelle Auslösung. Nichts geschieht automatisch ohne deine ausdrückliche Aktion.
+Alle KI-Funktionen in WordPress sind Opt-in. Die meisten laufen nur, wenn du sie im Editor auslöst. Einige Experimente, etwa die Kommentarmoderation, laufen nach dem Aktivieren automatisch; das AI-Plugin kennzeichnet sie unter **Einstellungen** -> **AI** mit „Runs automatically“.
 
 Beim Bearbeiten eines Beitrags findest du KI-gestützte Schaltflächen an relevanten Stellen im Editor. Beispielsweise erhält das Titelfeld eine „Generieren“-Schaltfläche, die ein Modal mit KI-generierten Titelvorschlägen öffnet. Die Beitrags-Seitenleiste enthält eine „Auszug generieren“-Schaltfläche für die automatische Zusammenfassungserstellung. Bildblöcke zeigen eine „Alt-Text generieren“-Option zur Erstellung barrierefreier Beschreibungen.
 
 ### Unterstützte Modelle und Funktionen {#supported-models}
 
-Der mittwald-Connector für WordPress implementiert Chat-Completions (Textgenerierung). Embeddings, Speech-to-Text, Text-to-Speech und Bildgenerierung stellt der mittwald-Connector **nicht** bereit — Funktionen des AI-Plugins, die darauf aufbauen (etwa die Bildgenerierung), benötigen einen anderen Connector.
+Der mittwald-Connector für WordPress implementiert Textgenerierung, Embeddings mit `Qwen3-Embedding-8B` und Text-to-Speech mit `Qwen3-TTS-12Hz-1.7B-CustomVoice`. Speech-to-Text und Bildgenerierung stellt der mittwald-Connector **nicht** bereit — Funktionen des AI-Plugins, die darauf aufbauen (etwa die Bildgenerierung), benötigen einen anderen Connector.
 
-Chat-Completions stehen mit mehreren für unterschiedliche Aufgaben optimierten Modellen zur Verfügung:
+Embeddings benötigen Version 1.4.0 oder neuer des WordPress AI Clients. WordPress 7.0 und 7.1 bringen eine ältere Version mit; das AI-Plugin ergänzt die Embedding-Unterstützung ab seiner Version 1.3.0. Ohne eines von beiden bietet der Connector das Embedding-Modell nicht an, alle anderen Modelle funktionieren weiterhin.
+
+Textgenerierung steht mit mehreren für unterschiedliche Aufgaben optimierten Modellen zur Verfügung:
 
 - **gpt-oss-120b**: Modell nur für Text, mit dem Lifecycle LTS, für allgemeine Content-Generierung
 - **DeepSeek-V4.1-Flash-1017**: Das größte Modell in unserem Angebot, mit Reasoning- und Vision-Funktionen
 - **Qwen3.8-27B-NVFP4** und **Qwen3.6-35B-A3B-FP8**: Modelle mit Reasoning- und Vision-Funktionen
-- **Kolibri-1.1**: Reasoning-Modell für Deutsch und Englisch; reines Textmodell, es verarbeitet keine Bildeingaben
+- **Kolibri-1.1**: Reasoning-Modell für Deutsch und Englisch; reines Textmodell, es verarbeitet keine Bildeingaben (siehe den Hinweis unten zur Unterstützung durch das Plugin)
 - **Qwen3.5-0.8B**: Leichtgewichtiges Modell für kostensensitive Aufgaben; reines Textmodell, es verarbeitet keine Bildeingaben
 - **Ministral-3-14B-Instruct-2512**: Chat-Modell mit Vision- und Bildeingabe-Funktionen
 - **GLM-OCR**: OCR-Modell zur Texterkennung in Bildern und Dokumenten
 
-Diese Modelle unterstützen Standard-Textgenerierung, JSON-Ausgabeformatierung, Tool Calling und Streaming-Antworten. Die Modelle DeepSeek, Qwen3.8, Qwen3.6, Ministral und GLM-OCR verarbeiten zusätzlich Bildeingaben.
+Diese Modelle unterstützen Standard-Textgenerierung, JSON-Ausgabeformatierung und Tool Calling. Die Modelle DeepSeek, Qwen3.8, Qwen3.6 und Ministral verarbeiten zusätzlich Bildeingaben. GLM-OCR bildet die Ausnahme: Es nimmt ein Bild zusammen mit einem Text-Prompt entgegen und unterstützt weder JSON-Ausgabe noch Tool Calling.
 
-Für deutsche Inhalte, so wie Titel, Auszüge, Zusammenfassungen und SEO-Beschreibungen, passt [Kolibri-1.1](../30-models/76-kolibri-1-1.mdx) gut, weil sich dessen Antworten wie Deutsch lesen und nicht wie eine Übersetzung. Alt-Texte brauchen Bildeingabe, nimm für diese Funktion also ein Vision-Modell.
+Für deutsche Inhalte, so wie Titel, Auszüge, Zusammenfassungen und SEO-Beschreibungen, passt [Kolibri-1.1](../30-models/76-kolibri-1-1.mdx) gut, weil sich dessen Antworten wie Deutsch lesen und nicht wie eine Übersetzung. Bis einschließlich Version 1.5 deklariert das Plugin das Modell allerdings nur unter dem Namen seines Vorgängers `Kolibri-1`. `Kolibri-1.1` erscheint daher ohne Fähigkeiten und lässt sich erst für die Textgenerierung nutzen, wenn ein Plugin-Release es deklariert. Alt-Texte brauchen Bildeingabe, nimm für diese Funktion also ein Vision-Modell.
 
 Kolibri-1.1 und DeepSeek-V4.1-Flash-1017 sind in der [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). Für produktive Websites wähle ein Stable- oder LTS-Modell, zum Beispiel Qwen3.8-27B-NVFP4 (Stable). Beide Modelle denken standardmäßig nach, bevor sie antworten, dadurch dauern Anfragen länger; wie du das steuerst, steht auf den Modellseiten.
 

@@ -62,13 +62,14 @@ To set it as an environment variable instead, export it in your web server confi
 
 #### Step 3: Enable AI features (if using the AI plugin) {#step-3-enable-features}
 
-If you installed the AI plugin, navigate to **Settings** -> **AI**. First enable the AI functionality globally, then enable the individual features you want to use — the plugin ships them as opt-in experiments, so nothing is active until you switch it on. Available features include:
+If you installed the AI plugin, navigate to **Settings** -> **AI** and enable the features and experiments you want to use. Nothing is active until you switch it on. Available features include:
 
 - **Title Generation**: Generate title suggestions with a single click in the post editor
 - **Excerpt Generation**: Automatically create concise summaries for your posts
 - **Content Summarization**: Summarize long-form content into digestible overviews
 - **Alt Text Generation**: Generate descriptive alt text for images to improve accessibility
-- **Image Generation**: Create and edit images from post content (requires a connector that supports image generation; the mittwald connector does not)
+- **Text to Speech**: Generate an audio version of a post
+- **Image Generation and Editing**: Create and edit images from post content (requires a connector that supports image generation; the mittwald connector does not)
 - **Comment Moderation**: Automatically moderate comments based on toxicity detection
 
 For a complete list of all features currently available, refer to the [official plugin page](https://wordpress.org/plugins/ai/).
@@ -77,27 +78,29 @@ Save your settings after enabling the desired features.
 
 ### Using AI features {#using-ai-features}
 
-All AI features in WordPress are opt-in and require manual triggering. Nothing happens automatically without your explicit action.
+All AI features in WordPress are opt-in. Most of them run only when you trigger them in the editor. A few experiments, such as Comment Moderation, run automatically once you enable them; the AI plugin marks these as "Runs automatically" under **Settings** -> **AI**.
 
 When editing a post, you'll find AI-powered buttons in relevant locations throughout the editor. For example, the title field gains a "Generate" button that opens a modal with AI-generated title suggestions. The post sidebar includes a "Generate Excerpt" button for automatic summary creation. Image blocks display a "Generate Alt Text" option to create accessibility-friendly descriptions.
 
 ### Supported models and capabilities {#supported-models}
 
-The mittwald connector for WordPress implements chat completions (text generation). Embeddings, speech-to-text, text-to-speech and image generation are **not** provided by the mittwald connector — AI plugin features that rely on them, such as image generation, need a different connector.
+The mittwald connector for WordPress implements text generation, embeddings with `Qwen3-Embedding-8B`, and text-to-speech with `Qwen3-TTS-12Hz-1.7B-CustomVoice`. Speech-to-text and image generation are **not** provided by the mittwald connector — AI plugin features that rely on them, such as image generation, need a different connector.
 
-Chat completions are available with several models optimized for different tasks:
+Embeddings need version 1.4.0 or newer of the WordPress AI client. WordPress 7.0 and 7.1 bundle an older version; the AI plugin adds embedding support from its version 1.3.0 on. Without either, the connector does not offer the embedding model, and all other models keep working.
+
+Text generation is available with several models optimized for different tasks:
 
 - **gpt-oss-120b**: text-only model with the LTS lifecycle, for general content generation
 - **DeepSeek-V4.1-Flash-1017**: The largest model we offer, with reasoning and vision capabilities
 - **Qwen3.8-27B-NVFP4** and **Qwen3.6-35B-A3B-FP8**: Models with reasoning and vision capabilities
-- **Kolibri-1.1**: Reasoning model for German and English; text-only, it does not accept image input
+- **Kolibri-1.1**: Reasoning model for German and English; text-only, it does not accept image input (see the note below on plugin support)
 - **Qwen3.5-0.8B**: Lightweight model for cost-sensitive tasks; text-only, it does not accept image input
 - **Ministral-3-14B-Instruct-2512**: Chat model with vision and image input capabilities
 - **GLM-OCR**: Document OCR model for extracting text from images and documents
 
-These models support standard text generation, JSON output formatting, tool calling, and streaming responses. The DeepSeek, Qwen3.8, Qwen3.6, Ministral and GLM-OCR models additionally accept image input.
+These models support standard text generation, JSON output formatting and tool calling. The DeepSeek, Qwen3.8, Qwen3.6 and Ministral models additionally accept image input. GLM-OCR is the exception: it takes an image together with a text prompt and supports neither JSON output nor tool calling.
 
-For German content — titles, excerpts, summaries, and SEO descriptions — [Kolibri-1.1](../30-models/76-kolibri-1-1.mdx) is a natural fit, because its answers read like German, not like a translation. Alt text needs image input, so use a vision model for that feature.
+For German content — titles, excerpts, summaries, and SEO descriptions — [Kolibri-1.1](../30-models/76-kolibri-1-1.mdx) is a natural fit, because its answers read like German, not like a translation. Up to version 1.5, however, the plugin declares the model only under its predecessor's name `Kolibri-1`, so `Kolibri-1.1` shows up without capabilities and cannot be used for text generation until a plugin release declares it. Alt text needs image input, so use a vision model for that feature.
 
 Kolibri-1.1 and DeepSeek-V4.1-Flash-1017 are in the [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). For production sites, pick a Stable or LTS model, such as Qwen3.8-27B-NVFP4 (Stable). Both models think before they answer by default, which makes requests slower; the model pages explain how to control this.
 
