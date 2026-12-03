@@ -260,18 +260,18 @@ Dieses Problem wird durch das [SSH-Multiplexing-Feature](https://deployer.org/do
       User ssh-XXXXXX@<app-id>
   ```
 
-### Host key verification failed
+### Host key verification failed {#host-key-verification-failed}
 
-Dieser Fehler wird dadurch verursacht, dass der SSH-Client den [Hostschlüssel](https://csrc.nist.gov/glossary/term/host_key) der mittwald-Plattform nicht verifizieren kann. Um dieses Problem zu beheben, kannst du den Hostschlüssel der mittwald-Plattform zu deiner `known_hosts`-Datei hinzufügen. Führe dazu den folgenden Befehl auf deinem lokalen Rechner aus (ersetze `[hostname]` durch den tatsächlichen SSH-Hostnamen):
+Dieser Fehler wird dadurch verursacht, dass der SSH-Client den [Hostschlüssel](https://csrc.nist.gov/glossary/term/host_key) der mittwald-Plattform nicht verifizieren kann. Um das Problem zu beheben, fügst du den Hostschlüssel deines Clusters zu deiner `known_hosts`-Datei hinzu. Alle Hostschlüssel veröffentlichen wir als [`known_hosts`-Datei](/docs/v2/platform/overview#ssh-host-keys). Führe den folgenden Befehl auf deinem lokalen Rechner aus, um die Zeile für deinen SSH-Hostnamen hinzuzufügen (ersetze `[hostname]` durch den tatsächlichen SSH-Hostnamen, z. B. `ssh.fiestel.project.host`):
 
-```shell-session
-$ ssh-keyscan [hostname] >> ~/.ssh/known-hosts
+```shellsession
+user@local $ curl -fsSL https://developer.mittwald.de/ssh/known_hosts | grep -F "[hostname] " >> ~/.ssh/known_hosts
 ```
 
 Alternativ kannst du deinen SSH-Client so konfigurieren, dass er unbekannte Hostschlüssel automatisch akzeptiert, indem du die `StrictHostKeyChecking`-Option in deiner SSH-Konfigurationsdatei auf `accept-new` setzt (normalerweise `~/.ssh/config`).
 
-```shell-session
-$ echo "StrictHostKeyChecking accept-new" >> ~/.ssh/config
+```shellsession
+user@local $ echo "StrictHostKeyChecking accept-new" >> ~/.ssh/config
 ```
 
 Aus dem Security-Blickwinkel ist es empfehlenswert, den Hostschlüssel im Voraus hinzuzufügen, wie im ersten Lösungsvorschlag beschrieben. In einer CI-Umgebung kannst du den Hostschlüssel statisch als Secret oder Umgebungsvariable hinzufügen, und dann vor dem Deployment in die `known_hosts`-Datei schreiben:
@@ -281,8 +281,8 @@ Aus dem Security-Blickwinkel ist es empfehlenswert, den Hostschlüssel im Voraus
 
     Konfiguriere zuerst den SSH-Hostschlüssel als Secret für dein Repository. Mit der [GitHub CLI][github-cli] kannst du das mit dem folgenden Befehl tun (ersetze `[hostname]` durch deinen tatsächlichen SSH-Hostnamen):
 
-    ```shell-session
-    $ ssh-keyscan [hostname] | gh secret set MITTWALD_SSH_HOST_KEY -a actions
+    ```shellsession
+    user@local $ curl -fsSL https://developer.mittwald.de/ssh/known_hosts | grep -F "[hostname] " | gh secret set MITTWALD_SSH_HOST_KEY -a actions
     ```
 
     Füge anschließend den folgenden Schritt zu deiner GitHub Actions-Pipeline hinzu:
@@ -291,7 +291,7 @@ Aus dem Security-Blickwinkel ist es empfehlenswert, den Hostschlüssel im Voraus
     - name: Deploy SSH host key
       run: |
         mkdir -p ~/.ssh
-        echo "${{ secrets.MITTWALD_SSH_HOST_KEY }}" > ~/.ssh/known-hosts
+        echo "${{ secrets.MITTWALD_SSH_HOST_KEY }}" > ~/.ssh/known_hosts
     ```
 
   </TabItem>
@@ -299,8 +299,8 @@ Aus dem Security-Blickwinkel ist es empfehlenswert, den Hostschlüssel im Voraus
 
     Konfiguriere zuerst den SSH-Hostschlüssel als Secret für dein Repository. Mit der [Gitlab CLI][gitlab-cli] kannst du das mit dem folgenden Befehl tun (ersetze `[hostname]` durch deinen tatsächlichen SSH-Hostnamen):
 
-    ```shell-session
-    $ ssh-keyscan [hostname] | glab variable set MITTWALD_SSH_HOST_KEY
+    ```shellsession
+    user@local $ curl -fsSL https://developer.mittwald.de/ssh/known_hosts | grep -F "[hostname] " | glab variable set MITTWALD_SSH_HOST_KEY
     ```
 
     Füge anschließend den folgenden Schritt zu deiner Gitlab CI-Pipeline hinzu:
@@ -311,7 +311,7 @@ Aus dem Security-Blickwinkel ist es empfehlenswert, den Hostschlüssel im Voraus
       stage: deploy
       before_script:
         # [...]
-        - echo "$MITTWALD_SSH_HOST_KEY" > ~/.ssh/known-hosts
+        - echo "$MITTWALD_SSH_HOST_KEY" > ~/.ssh/known_hosts
     ```
 
   </TabItem>

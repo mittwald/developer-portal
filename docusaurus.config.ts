@@ -7,6 +7,7 @@ import { Options as ClientRedirectOptions } from "@docusaurus/plugin-client-redi
 import { flowTheme } from "./src/prism/flowTheme";
 import rehypeFlowSections from "./src/plugins/rehypeFlowSections";
 import flowDarkScopePlugin from "./src/plugins/flowDarkScope";
+import sshHostKeysPlugin from "./src/plugins/sshHostKeys";
 import path from "node:path";
 import { proIconsPackage, readProIconsVersion } from "./dev/proIcons";
 
@@ -155,6 +156,7 @@ const config: Config = {
     webpackCryptoFallbackPlugin,
     proIconsPlugin,
     flowDarkScopePlugin,
+    sshHostKeysPlugin,
     [
       "docusaurus-plugin-llms",
       {
