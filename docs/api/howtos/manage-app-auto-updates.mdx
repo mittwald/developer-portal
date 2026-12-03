@@ -1,0 +1,100 @@
+---
+sidebar_label: Managing automatic app updates
+sidebar_position: 110
+title: Managing automatic app updates using the API
+description: Learn how to activate, deactivate and monitor automatic updates for your app installations via the mStudio API
+tags:
+  - WordPress
+  - TYPO3
+---
+
+import OperationLink from "@site/src/components/OperationLink";
+import OperationHint from "@site/src/components/OperationHint";
+import OperationExample from "@site/src/components/OperationExample";
+
+mStudio can keep managed apps like WordPress, TYPO3 or Nextcloud up to date automatically. This guide explains how to activate automatic updates via the API, for example for many app installations at once, and how to find out whether an automatic update has failed.
+
+## Prerequisites {#prerequisites}
+
+To manage automatic updates, you will need to have the following:
+
+- The ID of an existing app installation, or the project ID if you want to work on all app installations of a project ([how to create a project](../create-project))
+- An app whose current version supports automatic updates (see [below](#find-supported))
+
+:::note
+
+In the following examples, substitute `PROJECT_ID` and `APP_INSTALLATION_ID` with your actual IDs. Please note that these need to be the **full IDs** (formatted as a UUID), and **not** the short IDs (formatted as `p-XXXXX` or `a-XXXXX`).
+
+:::
+
+## How automatic updates work {#how-it-works}
+
+- **Update range:** Which versions an app installation is automatically updated to is defined by mittwald per app version. The `updateConstraint` property of the current app version (see <OperationLink tag="App" operation="app-get-appversion" />) contains a SemVer constraint that a newer version must satisfy. Depending on the software, this covers every new version (WordPress), minor and patch updates (Nextcloud, Matomo) or patch updates only (TYPO3, Contao, Drupal, Joomla!, Shopware 6). You cannot change this range yourself.
+- **Timing:** Automatic updates run directly after the daily system backup of the project. New versions are rolled out gradually, so not every app installation is updated on the day a version is released.
+- **Failures:** If an automatic update fails, the app installation is reset to its previous version, automatic updates are stopped for this app installation, and the project's administrators and developers are notified by email.
+
+Plugins, themes and extensions are not updated automatically.
+
+:::note
+
+App installations also have an `updatePolicy` property (`none`, `patchLevel` or `all`), and their system software has one as well. Both have never been evaluated and are deprecated, so they have no effect on automatic app updates either: whether an app installation is updated automatically is controlled by `autoUpdatesActivated` alone, the range by `updateConstraint`.
+
+:::
+
+## Find app installations that support automatic updates {#find-supported}
+
+Both <OperationLink tag="App" operation="app-list-appinstallations" /> (for a single project) and <OperationLink tag="App" operation="app-list-appinstallations-for-user" /> (across all projects you can access) accept two query parameters for this:
+
+- `autoUpdatesSupported=true` only returns app installations whose current app version supports automatic updates.
+- `autoUpdatesActivated=false` only returns app installations whose automatic updates are not activated.
+
+Combine both parameters to get all app installations whose automatic updates can be activated:
+
+```
+GET /v2/projects/PROJECT_ID/app-installations?autoUpdatesSupported=true&autoUpdatesActivated=false
+```
+
+<OperationHint
+  tag="App"
+  operation={[
+    "app-list-appinstallations",
+    "app-list-appinstallations-for-user",
+  ]}
+/>
+
+## Activate or deactivate automatic updates {#activate}
+
+To activate automatic updates for an app installation, use the <OperationLink tag="App" operation="app-patch-appinstallation" /> endpoint and set the `autoUpdatesActivated` property to `true`:
+
+<OperationExample
+  operation="app-patch-appinstallation"
+  pathParameters={{ appInstallationId: "APP_INSTALLATION_ID" }}
+  example={{
+    autoUpdatesActivated: true,
+  }}
+/>
+
+To deactivate automatic updates, set `autoUpdatesActivated` to `false`. To activate automatic updates for many app installations at once, call this endpoint for each app installation returned by the query [above](#find-supported). The list endpoints are paginated: use the `limit` and `skip` (or `page`) query parameters and the `X-Pagination-TotalCount` response header to fetch all pages, otherwise you will only activate automatic updates for the first page of results.
+
+:::caution
+
+If an update within the update range is already pending when you activate automatic updates, it is installed **immediately and without a preceding backup**. Create a backup of the project first using <OperationLink tag="Backup" operation="backup-create-project-backup" /> if you are activating automatic updates for an app installation with a pending update.
+
+The `updateAvailable` property of the app installation does not tell you whether such an update is pending, because it also covers updates outside the update range. To check, list the newer versions with <OperationLink tag="App" operation="app-list-update-candidates-for-appversion" /> and compare them with the `updateConstraint` of the current app version.
+
+:::
+
+<OperationHint tag="App" operation="app-patch-appinstallation" />
+
+## Detect failed automatic updates {#failures}
+
+The app installation returned by <OperationLink tag="App" operation="app-get-appinstallation" /> contains the following properties:
+
+- `autoUpdatesActivated` indicates whether automatic updates are currently activated.
+- `autoUpdatesStoppedAfterFailure` is `true` if automatic updates were stopped because an automatic update failed. It is reset when you activate automatic updates again and is not set when automatic updates are deactivated deliberately.
+- `lastAutoUpdateFailedAt` contains the time of the last failed automatic update. The value is kept when automatic updates are activated again, so use `autoUpdatesStoppedAfterFailure` to check whether automatic updates are currently stopped.
+- `lastError` contains the last error that occurred during an update and is reset on success.
+
+After checking the app installation, activate automatic updates again as described [above](#activate).
+
+<OperationHint tag="App" operation="app-get-appinstallation" />
