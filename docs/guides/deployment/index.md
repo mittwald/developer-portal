@@ -42,7 +42,7 @@ If you are unsure how these fit together, have a look at the [platform overview]
 
 **Use it when:** you want to go from a Git repository to a running application with as little configuration as possible, without writing a Dockerfile or a stack definition.
 
-Zero-conf deployment inspects your source code, infers how to build and start it, and deploys the result to container hosting. You can run it manually from your machine, using the [`zerodeploy` plugin](https://github.com/mittwald/cli-plugin-zerodeploy) for the mittwald CLI (which requires the [mittwald CLI](/docs/v2/cli/usage/install/) in version 1.31 or newer, plus Docker and [Railpack](https://railpack.com) on your machine):
+Zero-conf deployment inspects your source code, infers how to build and start it, and deploys the result to container hosting. You can run it manually from your machine, using the [`zerodeploy` plugin](https://github.com/mittwald/cli-plugin-zerodeploy) for the mittwald CLI (which requires the [mittwald CLI](/docs/v2/cli/usage/install/) in version 1.31.1 or newer, plus Docker and [Railpack](https://railpack.com) on your machine):
 
 ```shellsession
 user@local $ mw plugins install zerodeploy
