@@ -1,0 +1,495 @@
+---
+title: Breaking (!) API changes for v2 API, November 27 to December 4
+authors:
+  - machine
+tags:
+  - apiv2
+  - breaking
+  - AIssistant
+  - User
+  - Project
+  - AI hosting
+  - App
+  - Container
+  - Marketplace
+  - Cronjob
+  - Customer
+
+---
+
+import OperationHint from "@site/src/components/OperationHint";
+import OperationLink from "@site/src/components/OperationLink";
+
+In the week of 11/27/2026 to 12/4/2026, the mittwald API introduced several changes including the removal of certain required properties from responses, updates to request parameters, and the addition of new optional properties across various endpoints.
+
+{/* truncate */}
+
+
+
+:::caution Breaking changes
+
+This document contains changes that can under certain circumstances be considered breaking. Please review the changes carefully.
+
+While we generally strive to avoid breaking changes in accordance with our [API stability guarantees](../../../../../docs/v2/api/stability), we occasionally might perform changes that would be considered breaking in the strictest sense of the term, but we do not consider as breaking in a practical sense. We will always provide ample notice and documentation for such changes.
+
+:::
+
+
+
+## Summary
+
+
+- The enum value `'1.00'` has been removed from the request property `forwardedProps/contractVersion` for the `POST` operation at the path `/v2/aissistant-chats/{chatId}/actions/run`. This is a breaking change.
+- The response body type/format for status `400` has changed from `'object'` to `''` for the `POST` operation at the path `/v2/aissistant-chats/{chatId}/actions/run`. This is a breaking change.
+- The required properties `message` and `type` have been removed from the response for status `400`, and the required property `type` has also been removed from the response for status `413` for the `POST` operation at the path `/v2/aissistant-chats/{chatId}/actions/run`. This is a breaking change.
+- The `query` request parameter `state` has become required, and the minimum length for the `query` request parameters `code_challenge` and `state` has been increased for the `GET` operation at the path `/v2/oauth2/authorize`. This is a breaking change.
+- The maximum length for the `query` request parameter `code_challenge` has been set to `43`, and a pattern `^[A-Za-z0-9_-]{43}$` has been added to the same parameter for the `GET` operation at the path `/v2/oauth2/authorize`.
+- A new enum value `invalid_grant` has been added to the `error` response property for status `400`, and a new enum value `scopedToken` has been added to the `/items/user/type` response property for status `200` for the `GET` operation at the path `/v2/oauth2/authorize` and `/v2/projects/{projectId}/activities`, respectively.
+- Several optional properties have been added to the response with status `200` for the `GET` operations at the paths `/v2/ai-hosting-models`, `/v2/app-installations`, `/v2/container-templates`, `/v2/contributors/{contributorId}/contract-partners`, `/v2/project-invites`, and others.
+- The required property `/items/activeAt`, `/items/replacesModelNames`, and `/items/status` have been added to the response with status `200` for the `GET` operation at the path `/v2/ai-hosting-models`.
+- The required properties `/items/services`, `/items/volumes`, and `status` have become required for the responses with status `200` and `201` for the `GET` and `POST` operations at the paths `/v2/projects/{projectId}/stacks`, `/v2/stacks`, and `/v2/projects/{projectId}/stacks`.
+- The API operation ID `contract-get-detail-of-contract-by-lead-fyndr` has been removed and replaced with `deprecated-contract-get-detail-of-contract-by-lead-fyndr` for the `GET` operation at the path `/v2/customers/{customerId}/lead-fyndr-profile/contract`.
+- New optional request parameters `searchTerm` and `consent_challenge` have been added for the `GET` operations at the paths `/v2/contributors/{contributorId}/contract-partners` and `/v2/oauth2/authorize`, respectively.
+- Non-success responses with status `404` have been added for the `POST` operations at the paths `/v2/cronjobs/{cronjobId}/actions/verify-notification-email`, `/v2/customer-invites/{customerInviteId}/actions/accept`, and `/v2/project-invites/{projectInviteId}/actions/accept`.
+
+_Disclaimer: This summary is AI-generated. If you find any discrepancies, please refer to the detailed changes below._
+
+
+## Detailed changes
+
+
+
+### Changes in "Run the AIssistant on a chat and stream its answer"
+
+
+- ⚠️ **Breaking:** removed the enum value '1.00' of the request property 'forwardedProps/contractVersion'
+
+- ⚠️ **Breaking:** the response's body type/format changed from 'object'/'' to ''/'' for status '400'
+
+- ⚠️ **Breaking:** removed the required property 'message' from the response with the '400' status
+
+- ⚠️ **Breaking:** removed the required property 'type' from the response with the '400' status
+
+- ⚠️ **Breaking:** removed the required property 'type' from the response with the '413' status
+
+- added the new '3.00' enum value to the request property 'forwardedProps/contractVersion'
+
+- added '#/components/schemas/de.mittwald.v1.commons.Error, subschema #2' to the response body 'anyOf' list for the response status '400'
+
+
+For details, refer to the <OperationLink operation="aissistant-run-chat" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Obtain authorization from the resource owner"
+
+
+- ⚠️ **Breaking:** the 'query' request parameter 'state' became required
+
+- ⚠️ **Breaking:** for the 'query' request parameter 'code_challenge', the minLength was increased from '0' to '43'
+
+- ⚠️ **Breaking:** for the 'query' request parameter 'state', the minLength was increased from '0' to '1'
+
+- for the 'query' request parameter 'code_challenge', the maxLength was set to '43'
+
+- added the pattern '^[A-Za-z0-9_-]\{43\}$' to the 'query' request parameter 'code_challenge'
+
+- added the new 'invalid_grant' enum value to the 'error' response property for the response status '400'
+
+- added the new optional 'query' request parameter 'consent_challenge'
+
+
+For details, refer to the <OperationLink operation="user-oauth-get-authorization" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get the activities of a project"
+
+
+- added the new 'scopedToken' enum value to the '/items/user/type' response property for the response status '200'
+
+- added the optional property '/items/user/name' to the response with the '200' status
+
+- added '#/components/schemas/de.mittwald.v1.activitylog.SignupScopedTokenCreated, #/components/schemas/de.mittwald.v1.activitylog.SignupScopedTokenDescriptionUpdated, #/components/schemas/de.mittwald.v1.activitylog.SignupScopedTokenRevoked' to the '/items/action' response property 'anyOf' list for the response status '200'
+
+
+For details, refer to the <OperationLink operation="project-list-project-activities" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a list of currently active models"
+
+
+- added the optional property '/items/removalAt' to the response with the '200' status
+
+- added the optional property '/items/replacedBy' to the response with the '200' status
+
+- added the required property '/items/activeAt' to the response with the '200' status
+
+- added the required property '/items/replacesModelNames' to the response with the '200' status
+
+- added the required property '/items/status' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="ai-hosting-get-models" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List app installations that a user has access to"
+
+
+- added the optional property '/items/autoUpdatesStoppedAfterFailure' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="app-list-appinstallations-for-user" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get an app installation"
+
+
+- added the optional property 'autoUpdatesStoppedAfterFailure' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="app-get-appinstallation" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Container Templates"
+
+
+- added the optional property '/items/deliveryBoxes' to the response with the '200' status
+
+- added the optional property '/items/dockerCompose' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-list-templates" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a Container Template by ID"
+
+
+- added the optional property 'deliveryBoxes' to the response with the '200' status
+
+- added the optional property 'dockerCompose' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-get-template" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List ContractPartners of the contributor"
+
+
+- added the new optional 'query' request parameter 'searchTerm'
+
+- added the optional property '/items/pricingDetails' to the response with the '200' status
+
+- added the optional property '/items/projectId' to the response with the '200' status
+
+- added the optional property '/items/variantKey' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contributor-list-contract-partners-of-contributor" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get detailed statistics of an own Extension"
+
+
+- endpoint added
+
+
+For details, refer to the <OperationLink operation="extension-get-own-extension-statistics" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Confirm the notification email of a cronjob"
+
+
+- added the non-success response with the status '404'
+
+
+For details, refer to the <OperationLink operation="cronjob-verify-notification-email" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List customer invites belonging to the executing user"
+
+
+- added the optional property '/items/expiresAt' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="customer-list-customer-invites" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a customer invite"
+
+
+- added the optional property 'expiresAt' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="customer-get-customer-invite" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Accept a customer invite"
+
+
+- added the non-success response with the status '404'
+
+
+For details, refer to the <OperationLink operation="customer-accept-customer-invite" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a customer invite by token"
+
+
+- added the optional property 'expiresAt' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="customer-get-customer-token-invite" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Invites belonging to a Customer"
+
+
+- added the optional property '/items/expiresAt' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="customer-list-invites-for-customer" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a customer invite"
+
+
+- added the optional property 'expiresAt' to the response with the '201' status
+
+
+For details, refer to the <OperationLink operation="customer-create-customer-invite" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "contract-get-detail-of-contract-by-lead-fyndr"
+
+
+- api operation id 'contract-get-detail-of-contract-by-lead-fyndr' removed and replaced with 'deprecated-contract-get-detail-of-contract-by-lead-fyndr'
+
+
+For details, refer to the <OperationLink operation="contract-get-detail-of-contract-by-lead-fyndr" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List ProjectInvites belonging to the executing user"
+
+
+- added the optional property '/items/expiresAt' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="project-list-project-invites" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a ProjectInvite"
+
+
+- added the optional property 'expiresAt' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="project-get-project-invite" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Accept a ProjectInvite"
+
+
+- added the non-success response with the status '404'
+
+
+For details, refer to the <OperationLink operation="project-accept-project-invite" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a ProjectInvite by token"
+
+
+- added the optional property 'expiresAt' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="project-get-project-token-invite" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List app installations belonging to a Project"
+
+
+- added the optional property '/items/autoUpdatesStoppedAfterFailure' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="app-list-appinstallations" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Request an app installation"
+
+
+- the request property 'updatePolicy' became optional
+
+
+For details, refer to the <OperationLink operation="app-request-appinstallation" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Invites belonging to a Project"
+
+
+- added the optional property '/items/expiresAt' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="project-list-invites-for-project" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a ProjectInvite"
+
+
+- added the optional property 'expiresAt' to the response with the '201' status
+
+
+For details, refer to the <OperationLink operation="project-create-project-invite" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Stacks belonging to a Project"
+
+
+- the response property '/items/services' became required for the status '200'
+
+- the response property '/items/volumes' became required for the status '200'
+
+- added the required property '/items/status' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-list-stacks" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a Stack"
+
+
+- the response property 'services' became required for the status '201'
+
+- the response property 'volumes' became required for the status '201'
+
+- added the required property 'status' to the response with the '201' status
+
+
+For details, refer to the <OperationLink operation="container-create-stack" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Stacks of the Projects in which the executing user is owner or external member"
+
+
+- the response property '/items/services' became required for the status '200'
+
+- the response property '/items/volumes' became required for the status '200'
+
+- added the required property '/items/status' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-list-self-stacks" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a Stack"
+
+
+- the response property 'services' became required for the status '200'
+
+- the response property 'volumes' became required for the status '200'
+
+- added the required property 'status' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-get-stack" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create, update or delete Services or Volumes belonging to a Stack"
+
+
+- the response property 'services' became required for the status '200'
+
+- the response property 'volumes' became required for the status '200'
+
+- added the required property 'status' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-update-stack" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Declaratively create, update or delete Services or Volumes belonging to a Stack"
+
+
+- the response property 'services' became required for the status '200'
+
+- the response property 'volumes' became required for the status '200'
+
+- added the required property 'status' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-declare-stack" apiVersion="v2" /> endpoint.
+
+
+
+
+## Client package releases
+
+
+### mittwald JavaScript SDK Release 4.545.0
+
+The mittwald JavaScript SDK has been updated to version 4.545.0. This release includes an update to the generated client, enhancing the functionality of the SDK. For more details, you can view the release on [GitHub](https://github.com/mittwald/api-client-js/releases/tag/4.545.0).
+
+### mittwald JavaScript SDK Release 4.544.0
+
+The mittwald JavaScript SDK has been updated to version 4.544.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub [here](https://github.com/mittwald/api-client-js/releases/tag/4.544.0).
+
+### mittwald JavaScript SDK Release 4.543.0
+
+The mittwald JavaScript SDK has been updated to version 4.543.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub [here](https://github.com/mittwald/api-client-js/releases/tag/4.543.0).
+
+### mittwald JavaScript SDK Release 4.542.0
+
+The mittwald JavaScript SDK has been updated to version 4.542.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub [here](https://github.com/mittwald/api-client-js/releases/tag/4.542.0).
+
+### mittwald JavaScript SDK Release 4.541.0
+
+The mittwald JavaScript SDK version 4.541.0 has been released on December 2, 2026. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub: [mittwald JavaScript SDK 4.541.0](https://github.com/mittwald/api-client-js/releases/tag/4.541.0).
+
+### mittwald JavaScript SDK Release 4.540.0
+
+The mittwald JavaScript SDK has been updated to version 4.540.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub [here](https://github.com/mittwald/api-client-js/releases/tag/4.540.0).
+
+### mittwald JavaScript SDK Release 4.539.0
+
+The mittwald JavaScript SDK has been updated to version 4.539.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub: [mittwald/api-client-js 4.539.0](https://github.com/mittwald/api-client-js/releases/tag/4.539.0).
+
+### mittwald JavaScript SDK Release 4.538.0
+
+The mittwald JavaScript SDK has been updated to version 4.538.0. This release includes the following feature:
+
+- Updated the generated client to enhance functionality and performance ([commit 3e2c34f](https://github.com/mittwald/api-client-js/commit/3e2c34f8eb06e3c3e2ad77c33732b12aad16bbf3)).
+
+For more details, visit the [release page](https://github.com/mittwald/api-client-js/releases/tag/4.538.0).
+
+### mittwald JavaScript SDK Release 4.537.0
+
+The mittwald JavaScript SDK has been updated to version 4.537.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on [GitHub](https://github.com/mittwald/api-client-js/releases/tag/4.537.0).
+
