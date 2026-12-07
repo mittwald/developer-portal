@@ -12,7 +12,7 @@ Although our API is compatible with the OpenAI API, there are some limitations:
 - Some parameters like `logprobs` and `functions` (depending on the model) are not available. `n` is limited to 4, see [Entries per request](#entries-per-request)
 - Vision input is currently only supported via Base64, not via URLs
 - On `/v1/audio/speech`, an invalid `voice`, `language` or `instructions` returns HTTP 400 with a generic `Got bad request.` that does not name the parameter, while `response_format` and `speed` are rejected with a message that does. See the [Qwen3-TTS model page](../../models/qwen3-tts-customvoice/#error-responses)
-- The `response_format` parameter only accepts `"text"` as the value. The OpenAI-style `{"type": "json_object"}` variant is not supported and is silently ignored. To reliably obtain JSON output, instruct the model via the system prompt or user message (e.g. "Respond with a valid JSON object only.").
+- `response_format` accepts `{"type": "json_schema", ...}` and `{"type": "json_object"}` on chat models that list structured output on their model page. The server then constrains the output to valid JSON or to the schema. On other models, ask for JSON in the system prompt or user message instead (e.g. "Respond with a valid JSON object only.").
 
 ## Limitations {#limitations}
 

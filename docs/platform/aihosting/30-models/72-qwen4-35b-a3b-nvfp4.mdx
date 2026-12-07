@@ -10,7 +10,7 @@ import TabItem from "@theme/TabItem";
 
 ## Description {#description}
 
-"Qwen4-35B-A3B-NVFP4" is a Mixture-of-Experts (MoE) language model by Alibaba with 35 billion parameters, of which about 3 billion compute each token. It is the first model of the Qwen4 generation. Its architecture mixes linear attention with sparse attention, which keeps the cache small on long inputs, so the context window holds about one million tokens. According to Alibaba it is stronger at long-running agentic work and coding than earlier Qwen models, and it thinks more concisely.
+"Qwen4-35B-A3B-NVFP4" is a Mixture-of-Experts (MoE) language model by Alibaba with 35 billion parameters, of which about 3 billion compute each token. On top of that come a 20-billion-parameter n-gram embedding table and about 2 billion parameters for multi-token prediction. It is the first model of the Qwen4 generation. Its architecture mixes linear attention with sparse attention, which keeps the cache small on long inputs, so the context window holds about one million tokens. According to Alibaba it is stronger at long-running agentic work and coding than earlier Qwen models, and it thinks more concisely.
 
 This model is in the [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). We can shut it down at short notice, and its behavior and feature set can still change, so we recommend Stable or LTS models for production use.
 
@@ -26,9 +26,10 @@ It supports and is suitable for:
 The following limitations apply:
 
 - Maximum context length: 1,048,576 tokens, input and output together
+- Maximum output length: 262,144 tokens per request, reasoning and answer together
 - No fixed limit on the number of images per request: the context window and the request size of at most 25 MB set the bound
 - Images must be submitted as Base64-encoded data URLs (no remote URLs)
-- Video input is not offered on this endpoint, even though the model itself can process video
+- No video input: the endpoint rejects video, even though the model itself can process it
 
 **Thinking mode is enabled by default, at reasoning depth `high`.** See [Controlling reasoning depth](#reasoning-effort) for the other levels and for turning it off.
 
@@ -82,7 +83,7 @@ print(response.choices[0].message.content)
   </TabItem>
   <TabItem value="javascript" label="JavaScript">
 
-```ts
+```js
 import OpenAI from "openai";
 
 const client = new OpenAI({
@@ -101,10 +102,10 @@ const response = await client.chat.completions.create({
   temperature: 1.0,
   top_p: 0.95,
   max_tokens: 32768,
-  // @ts-ignore – vLLM extensions
+  // vLLM extensions, the SDK passes them through
   top_k: 20,
   chat_template_kwargs: { reasoning_effort: "low" },
-} as any);
+});
 
 console.log(response.choices[0].message.content);
 ```
@@ -115,6 +116,7 @@ console.log(response.choices[0].message.content);
 ```php
 <?php
 // composer require openai-php/client guzzlehttp/guzzle
+require __DIR__ . '/vendor/autoload.php';
 
 $client = OpenAI::factory()
     ->withBaseUri('https://llm.aihosting.mittwald.de/v1')
@@ -141,7 +143,7 @@ echo $response->choices[0]->message->content;
 
 ### What the levels cost {#reasoning-cost}
 
-Reasoning tokens count against your monthly token quota exactly like the answer does. Measured on a four-sentence support answer, three runs each, completion tokens per answer (reasoning plus answer):
+Reasoning tokens count against your monthly token quota exactly like the answer does. Measured on one test prompt, a request for a four-sentence answer to a customer-support question, three runs per level. The table shows completion tokens per answer (reasoning plus answer). The token factor of this model is 1, so these are also the tokens counted against your quota:
 
 | Level            | Median | Range   |
 | ---------------- | ------ | ------- |
@@ -150,7 +152,7 @@ Reasoning tokens count against your monthly token quota exactly like the answer 
 | `low`            | 324    | 139–404 |
 | `off`            | 92     | 90–92   |
 
-For a one-word classification the model reasoned for only 5 to 29 tokens at every level, and 0 with thinking off.
+For a one-word classification the model reasoned for only 5 to 29 tokens at the levels `xhigh` to `low`, and 0 with thinking off.
 
 In agent runs with many turns, a lower level does not always save tokens overall. It answers each turn faster, but shallower analysis can cause failed steps and retries that cost more in total.
 
@@ -164,9 +166,9 @@ extra_body={"chat_template_kwargs": {"reasoning_effort": "off"}}
 
 ### Reasoning across turns {#preserve-thinking}
 
-By default the model keeps the reasoning blocks of all previous messages in the conversation, not just the latest one. That keeps decisions consistent across an agent run and improves prefix-cache reuse, which lowers latency on follow-up turns. It also means the reasoning of earlier turns counts towards your context window.
+By default the model keeps the reasoning blocks of all previous messages in the conversation, not just the latest one. It can only keep what your client sends: the reasoning of earlier turns is part of the prompt only if you pass the earlier assistant messages back with their reasoning. Many clients drop it. That keeps decisions consistent across an agent run and improves prefix-cache reuse, which lowers latency on follow-up turns. It also means the reasoning of earlier turns counts towards your context window.
 
-To keep only the reasoning of the most recent user message, send:
+To remove the reasoning from every assistant message before the most recent user message, send:
 
 ```python
 extra_body={"chat_template_kwargs": {"preserve_thinking": False}}
@@ -176,16 +178,18 @@ extra_body={"chat_template_kwargs": {"preserve_thinking": False}}
 
 With thinking on, the model returns two separate fields:
 
-| Field                          | Contents                                     |
-| ------------------------------ | -------------------------------------------- |
-| `choices[0].message.reasoning` | Internal chain-of-thought (may be very long) |
-| `choices[0].message.content`   | Final answer                                 |
+| Field                                  | Contents                                     |
+| -------------------------------------- | -------------------------------------------- |
+| `choices[0].message.reasoning_content` | Internal chain-of-thought (may be very long) |
+| `choices[0].message.content`           | Final answer                                 |
 
-With thinking off, `reasoning` is missing from the response.
+With thinking off, `reasoning_content` is missing from the response.
 
 ## Recommended inference parameters {#recommended-inference-parameters}
 
-The model has different recommended settings depending on the mode. The values below are the ones Alibaba recommends in the [official model card](https://huggingface.co/Qwen/Qwen4-35B-A3B#best-practices). Do not use greedy decoding (temperature 0): it can cause performance degradation and repetitions.
+The model has different recommended settings depending on the mode. The values below are the ones Alibaba recommends in the [official model card](https://huggingface.co/Qwen/Qwen4-35B-A3B#best-practices).
+
+Independently of the model card, we advise against greedy decoding (temperature 0): with earlier Qwen models it caused quality loss and endless repetition.
 
 `top_k`, `min_p` and `repetition_penalty` are not part of the OpenAI API. With the OpenAI SDK, pass them in `extra_body`, for example `extra_body={"top_k": 20}`.
 
@@ -219,7 +223,7 @@ If you see endless repetition, raise `presence_penalty` in steps up to 2.0. High
 
 ### Output length {#output-length}
 
-The model card recommends up to 262,144 tokens for reasoning plus 131,072 for the final answer on long agentic tasks. Both fit into the context window here. For everyday requests you need far less, but leave more room than with a model that doesn't reason:
+For long agentic tasks the model card recommends up to 262,144 tokens for reasoning plus 131,072 for the final answer. That is Alibaba's recommendation for their own setup. Here, one request returns at most 262,144 tokens, reasoning and answer together. For everyday requests you need far less, but leave more room than with a model that doesn't reason:
 
 | Task type                      | Recommended `max_tokens` |
 | ------------------------------ | ------------------------ |
@@ -239,7 +243,7 @@ Resize images to a maximum of 1024 px on the longest edge before encoding. Large
 
 ### Long contexts {#long-contexts}
 
-The full context of about one million tokens is available in every request. Reading in a long prompt takes time: plan for minutes, not seconds, once you send several hundred thousand tokens. A repeated prefix, such as the same code base in every turn of an agent run, may be cached and is then read in much faster on follow-up requests.
+The full context of about one million tokens is available in every request. Reading in a long prompt takes time, so the first token of the answer arrives noticeably later once you send several hundred thousand tokens. A repeated prefix, such as the same code base in every turn of an agent run, may be cached and is then read in much faster on follow-up requests.
 
 ## Switching from Qwen3.6-35B-A3B-FP8 {#switching-from-qwen3-6}
 
