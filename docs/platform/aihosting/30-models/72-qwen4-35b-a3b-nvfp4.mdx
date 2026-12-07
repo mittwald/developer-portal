@@ -28,7 +28,7 @@ The following limitations apply:
 - Maximum context length: 1,048,576 tokens, input and output together
 - Maximum output length: 262,144 tokens per request, reasoning and answer together
 - No fixed limit on the number of images per request: the context window and the request size of at most 25 MB set the bound
-- Images must be submitted as Base64-encoded data URLs (no remote URLs)
+- Images as Base64-encoded data URLs or as public `http`/`https` URLs. A URL must point directly at the image file: redirects are not supported
 - No video input: the endpoint rejects video, even though the model itself can process it
 
 **Thinking mode is enabled by default, at reasoning depth `high`.** See [Controlling reasoning depth](#reasoning-effort) for the other levels and for turning it off.
@@ -235,7 +235,7 @@ For long agentic tasks the model card recommends up to 262,144 tokens for reason
 
 ### Vision (image to text) {#vision}
 
-Send images as Base64-encoded data URLs. There is no fixed limit on the number of images per request. The bounds are the context window and the request size: a whole request may be at most 25 MB, which Base64 leaves about 18 MB of image data. A large photo takes up to about 16,000 tokens, an image of 1024 px on the longest edge far fewer.
+Send images as Base64-encoded data URLs or as public URLs. There is no fixed limit on the number of images per request. The bounds are the context window and the request size: a whole request may be at most 25 MB, which Base64 leaves about 18 MB of image data. A large photo takes up to about 16,000 tokens, an image of 1024 px on the longest edge far fewer.
 
 For plain image description, thinking adds latency without improving the result, so switch it off (`reasoning_effort: "none"` at the top level) and use the non-thinking parameters.
 
@@ -247,7 +247,7 @@ The full context of about one million tokens is available in every request. Read
 
 ## Switching from Qwen3.6-35B-A3B-FP8 {#switching-from-qwen3-6}
 
-Both models are Mixture-of-Experts models with 3 billion active parameters and use the same tool-calling format and the same Base64 data URLs for images. These things behave differently:
+Both models are Mixture-of-Experts models with 3 billion active parameters and use the same tool-calling format and take images the same way. These things behave differently:
 
 |                                     | Qwen3.6-35B-A3B-FP8 | Qwen4-35B-A3B-NVFP4                                    |
 | ----------------------------------- | ------------------- | ------------------------------------------------------ |

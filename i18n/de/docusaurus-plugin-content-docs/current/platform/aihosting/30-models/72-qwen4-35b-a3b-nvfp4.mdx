@@ -27,7 +27,7 @@ Folgende Limitierungen gelten:
 - Maximale Context-Länge: 1.048.576 Token, Eingabe und Ausgabe zusammen
 - Maximale Ausgabelänge: 262.144 Token pro Anfrage, Reasoning und Antwort zusammen
 - Keine feste Grenze für die Zahl der Bilder pro Anfrage: Die Grenze setzen das Kontextfenster und die Anfragegröße von höchstens 25 MB
-- Bilder müssen als Base64-kodierte Data-URLs übermittelt werden (keine Remote-URLs)
+- Bilder als Base64-kodierte Data-URLs oder als öffentliche `http`-/`https`-URLs. Eine URL muss direkt auf die Bilddatei zeigen, Weiterleitungen werden nicht unterstützt
 - Keine Videoeingabe: Der Endpunkt lehnt Videos ab, obwohl das Modell selbst Videos verarbeiten kann
 
 **Der Thinking-Modus ist standardmäßig in der Reasoning-Tiefe `high` aktiv.** Die anderen Stufen und das Abschalten findest du unter [Reasoning-Tiefe steuern](#reasoning-effort).
@@ -234,7 +234,7 @@ Für lange agentische Aufgaben empfiehlt die Model Card bis zu 262.144 Token fü
 
 ### Vision (Bild zu Text) {#vision}
 
-Schick Bilder als Base64-kodierte Data-URLs. Eine feste Grenze für die Zahl der Bilder pro Anfrage gibt es nicht. Die Grenze setzen das Kontextfenster und die Anfragegröße: Eine Anfrage darf höchstens 25 MB groß sein, nach Base64 bleiben davon etwa 18 MB für Bilddaten. Ein großes Foto belegt bis zu etwa 16.000 Token, ein Bild mit 1024 px an der längsten Kante deutlich weniger.
+Schick Bilder als Base64-kodierte Data-URLs oder als öffentliche URLs. Eine feste Grenze für die Zahl der Bilder pro Anfrage gibt es nicht. Die Grenze setzen das Kontextfenster und die Anfragegröße: Eine Anfrage darf höchstens 25 MB groß sein, nach Base64 bleiben davon etwa 18 MB für Bilddaten. Ein großes Foto belegt bis zu etwa 16.000 Token, ein Bild mit 1024 px an der längsten Kante deutlich weniger.
 
 Für eine reine Bildbeschreibung kostet Thinking nur Zeit und verbessert das Ergebnis nicht. Schalte es ab (`reasoning_effort: "none"` auf der obersten Ebene) und nimm die Parameter für den Non-Thinking-Modus.
 
@@ -246,7 +246,7 @@ Der volle Kontext von rund einer Million Token steht in jeder Anfrage zur Verfü
 
 ## Wechsel von Qwen3.6-35B-A3B-FP8 {#switching-from-qwen3-6}
 
-Beide Modelle sind Mixture-of-Experts-Modelle mit 3 Milliarden aktiven Parametern und nutzen dasselbe Tool-Calling-Format und dieselben Base64-Data-URLs für Bilder. Diese Dinge verhalten sich anders:
+Beide Modelle sind Mixture-of-Experts-Modelle mit 3 Milliarden aktiven Parametern und nutzen dasselbe Tool-Calling-Format und nehmen Bilder auf dieselbe Weise an. Diese Dinge verhalten sich anders:
 
 |                                      | Qwen3.6-35B-A3B-FP8 | Qwen4-35B-A3B-NVFP4                                                        |
 | ------------------------------------ | ------------------- | -------------------------------------------------------------------------- |
