@@ -5,6 +5,8 @@ sidebar_position: 3
 ---
 
 import PlanCompatibility from "@site/src/components/PlanCompatibility";
+import Tabs from "@theme/Tabs";
+import TabItem from "@theme/TabItem";
 
 # opencode mit mittwald AI Hosting
 
@@ -42,6 +44,89 @@ opencode liest die Konfiguration aus einem der beiden Orte:
 - **Global:** `~/.config/opencode/opencode.json`
 - **Pro Projekt:** `opencode.json` im Projekt-Root
 
+opencode 2.x und 1.x haben unterschiedliche Konfigurationsformate. Wähl den Tab für die
+Version, die du installiert hast.
+
+<Tabs groupId="opencode-version">
+  <TabItem value="v2" label="opencode 2.x" default>
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "mittwald/DeepSeek-V4.1-Flash-1017",
+  "providers": {
+    "mittwald": {
+      "name": "mittwald AI Hosting",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "env": ["MITTWALD_API_KEY"],
+      "settings": {
+        "baseURL": "https://llm.aihosting.mittwald.de/v1"
+      },
+      "models": {
+        "DeepSeek-V4.1-Flash-1017": {
+          "name": "DeepSeek-V4.1-Flash-1017",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          },
+          "limit": { "context": 1048576, "output": 131072 }
+        },
+        "Qwen3.8-27B-NVFP4": {
+          "name": "Qwen3.8-27B-NVFP4",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          },
+          "limit": { "context": 256000, "output": 32768 }
+        },
+        "Qwen3.6-35B-A3B-FP8": {
+          "name": "Qwen3.6-35B-A3B-FP8",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          },
+          "limit": { "context": 256000, "output": 32768 }
+        },
+        "gpt-oss-120b": {
+          "name": "gpt-oss-120b",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          },
+          "limit": { "context": 131072, "output": 32768 }
+        },
+        "GLM-OCR": {
+          "name": "GLM-OCR",
+          "capabilities": {
+            "tools": false,
+            "input": ["image"],
+            "output": ["text"]
+          },
+          "limit": { "context": 131072, "output": 4096 }
+        }
+      }
+    }
+  }
+}
+```
+
+Den API-Key liest opencode aus der Umgebungsvariablen, die unter `env` steht:
+
+```shellsession
+user@local $ export MITTWALD_API_KEY=sk-your-api-key-here
+```
+
+  </TabItem>
+  <TabItem value="v1" label="opencode 1.x">
+
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
@@ -52,7 +137,7 @@ opencode liest die Konfiguration aus einem der beiden Orte:
       "name": "mittwald AI Hosting",
       "options": {
         "baseURL": "https://llm.aihosting.mittwald.de/v1",
-        "apiKey": "sk-..."
+        "apiKey": "{env:MITTWALD_API_KEY}"
       },
       "models": {
         "DeepSeek-V4.1-Flash-1017": {
@@ -90,38 +175,47 @@ opencode liest die Konfiguration aus einem der beiden Orte:
 }
 ```
 
-Ersetze `sk-...` durch deinen AI-Hosting-API-Key. Den legst du im Bereich
+`{env:MITTWALD_API_KEY}` liest den API-Key aus der gleichnamigen Umgebungsvariablen:
+
+```shellsession
+user@local $ export MITTWALD_API_KEY=sk-your-api-key-here
+```
+
+  </TabItem>
+</Tabs>
+
+Ersetze `sk-your-api-key-here` durch deinen AI-Hosting-API-Key. Den legst du im Bereich
 **AI-Hosting** deines mStudio-Projekts an — siehe
 [API-Key einrichten](/docs/v2/platform/aihosting/access-and-usage/access). Ein
 mStudio-API-Token aus den Profileinstellungen ist ein anderes Zugangsmittel und
 funktioniert hier nicht.
 
 Das Standardmodell `DeepSeek-V4.1-Flash-1017` ist das größte Modell in unserem Angebot und unsere Empfehlung für Coding-Agenten. Sein Kontextfenster fasst 1.048.576 Token, Ein- und Ausgabe zusammen, und es
-schreibt bis zu 262.144 Token pro Anfrage. Der `output`-Wert von 131.072 folgt der Empfehlung
-der Modellseite für Coding-Agenten und lässt den Rest des Fensters für die Eingabe frei. Das
+schreibt bis zu 262.144 Token pro Anfrage. Der `output`-Wert von 131.072 folgt der
+[Empfehlung der Modellseite für Coding-Agenten](/docs/v2/platform/aihosting/models/deepseek-v4-1-flash-1017#output-length)
+und lässt den Rest des Fensters für die Eingabe frei. Das
 Modell ist in der [Testphase](../../platform/aihosting/20-access-and-usage/40-lifecycle.mdx#testphase): Wir können es kurzfristig abschalten, und Verhalten und Funktionsumfang können sich noch ändern. Willst du ein stabiles Standardmodell für den
 Produktivbetrieb, setz `model` auf `mittwald/Qwen3.8-27B-NVFP4` (Stable).
 
-:::note[`tool_call` explizit deklarieren]
-Ohne `"tool_call": true` bietet opencode dem Modell seine Tools gar nicht
-erst an, der Agent kann dann nur noch Text erzeugen – er kann keine Dateien
-bearbeiten und keine Befehle ausführen. Setze es bei jedem Modell, mit dem
-der Agent arbeiten soll. `GLM-OCR` oben ist das Gegenbeispiel: Es hat gar
-kein Tool Calling, ist deshalb mit `"tool_call": false` deklariert und bleibt
-aus der Modellrotation des Agenten draußen. Die Limits jedes Modells stehen
-auf dessen Seite in der
-[Dokumentation zu KI-Modellen](/docs/v2/platform/aihosting/models).
+:::note[Tool-Unterstützung explizit deklarieren]
+Setze bei jedem Modell, mit dem der Agent arbeiten soll, `"tools": true` unter
+`capabilities` (2.x) oder `"tool_call": true` (1.x). Fehlt das, bietet opencode 1.x dem Modell
+seine Tools gar nicht erst an, und der Agent kann nur noch Text erzeugen: Er kann keine
+Dateien bearbeiten und keine Befehle ausführen. `GLM-OCR` oben ist das Gegenbeispiel: Es hat
+gar kein Tool Calling und ist deshalb mit `"tools": false` bzw. `"tool_call": false`
+deklariert. In 2.x ist das ausdrückliche `false` wichtig, denn 2.x nimmt bei einem Modell
+ohne Angabe an, dass es Tools unterstützt. Die Limits jedes Modells stehen auf dessen Seite in
+der [Dokumentation zu KI-Modellen](/docs/v2/platform/aihosting/models).
 :::
 
-:::note[opencode 2.x liest diese Konfiguration unverändert]
-Das Beispiel nutzt das Konfigurationsformat von 1.x, und das versteht opencode 2.x weiterhin.
-2.x liest dieselben Dateien und wandelt den `provider`-Block beim Laden selbst um. Das Feld
-`reasoning` am Modell übergeht 2.x und schreibt dazu eine Warnung ins Log. Auf das Thinking
-hat das keinen Einfluss, das steuert das Modell auf dem Server. Daneben kennt 2.x ein eigenes
-Format (`providers`, `package`, `settings`, `capabilities.tools`), beschrieben im
-[Migrationsleitfaden von opencode](https://opencode.ai/v2/docs/migrate-v1/). Umstellen musst
-du nicht. Liest opencode 1.x die Datei noch, lass sie im alten Format, denn mit dem neuen kann
-1.x nichts anfangen.
+:::note[opencode 2.x liest auch das Format von 1.x]
+opencode 2.x versteht die Konfiguration von 1.x weiterhin und wandelt den `provider`-Block
+beim Laden selbst um. Im veröffentlichten Schema ist `provider` aber als veraltet markiert,
+neue Konfigurationen schreibst du deshalb im Format von 2.x. Das Feld `reasoning: true` am
+Modell aus dem 1.x-Format übergeht 2.x und schreibt dazu eine Warnung ins Log. opencode 1.x
+kann mit dem Format von 2.x nichts anfangen. Liest 1.x die Datei noch, lass sie im alten
+Format. Alle umbenannten Schlüssel stehen im
+[Migrationsleitfaden von opencode](https://opencode.ai/v2/docs/migrate-v1/).
 :::
 
 ## Verbindung prüfen {#verify}
@@ -132,8 +226,8 @@ opencode run --auto "Create a file called hello.txt containing the word hello, t
 
 Erwartet: opencode schreibt die Datei, liest sie zurück und gibt den Inhalt
 aus. Führe das in einem Scratch-Verzeichnis aus – der Agent schreibt Dateien
-dort, wo du ihn startest. Eine reine Frage würde auch bei fehlendem
-`tool_call` gelingen, deshalb schreibt der Test eine Datei.
+dort, wo du ihn startest. Eine reine Frage würde auch ohne Tool-Unterstützung
+gelingen, deshalb schreibt der Test eine Datei.
 
 Ohne `--auto` musst du den Dateischreibzugriff erst genehmigen, bevor er
 passiert. `--auto` genehmigt automatisch Berechtigungen, die nicht explizit
@@ -157,13 +251,86 @@ opencode run "optimize the database queries in user_service.py"
 
 ## MCP-Server {#mcp}
 
-MCP-Server werden im Top-Level-Objekt `mcp` deklariert. Jeder Eintrag hat
-eine von zwei Formen:
+MCP-Server werden im Objekt `mcp` deklariert, in opencode 2.x unter `mcp.servers`, in 1.x
+direkt in `mcp`. Jeder Eintrag hat eine von zwei Formen:
 
 - `"type": "local"` – `command` ist ein **Array**: das ausführbare Programm
   gefolgt von seinen Argumenten. Mit dem optionalen `environment` setzt du
   Umgebungsvariablen für den Server.
 - `"type": "remote"` – `url` zeigt auf einen MCP-Endpoint.
+
+<Tabs groupId="opencode-version">
+  <TabItem value="v2" label="opencode 2.x" default>
+
+Ein Server ist aktiv, sobald er eingetragen ist. Willst du ihn abschalten, ohne ihn zu
+entfernen, setz `"disabled": true`.
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "fetch": {
+        "type": "local",
+        "command": ["uvx", "mcp-server-fetch"]
+      },
+      "playwright": {
+        "type": "local",
+        "command": ["npx", "-y", "@playwright/mcp"]
+      },
+      "sequential-thinking": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@modelcontextprotocol/server-sequential-thinking"
+        ]
+      },
+      "directus": {
+        "type": "local",
+        "command": ["npx", "-y", "@directus/content-mcp"],
+        "environment": {
+          "DIRECTUS_URL": "https://your-directus-instance.com",
+          "DIRECTUS_TOKEN": "your-directus-token"
+        }
+      },
+      "opensearch": {
+        "type": "local",
+        "command": ["uvx", "opensearch-mcp-server-py"],
+        "environment": {
+          "OPENSEARCH_URL": "https://localhost:9200",
+          "OPENSEARCH_USERNAME": "your-opensearch-username",
+          "OPENSEARCH_PASSWORD": "your-opensearch-password"
+        }
+      },
+      "typo3": {
+        "type": "local",
+        "command": [
+          "mw",
+          "app",
+          "exec",
+          "--quiet",
+          "--installation-id=a-XXXXX",
+          "vendor/bin/typo3",
+          "mcp:server"
+        ]
+      },
+      "mittwald": {
+        "type": "remote",
+        "url": "https://mcp.mittwald.de/mcp"
+      }
+    }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem value="v1" label="opencode 1.x">
+
+Jeder Server braucht `"enabled": true`.
 
 ```json
 {
@@ -233,6 +400,9 @@ eine von zwei Formen:
 }
 ```
 
+  </TabItem>
+</Tabs>
+
 Authentifizierung und Token-Lebenszyklus des mittwald-Servers stehen in der
 [MCP-Integration](/docs/v2/agentic-integration/mcp/). Die Server für TYPO3,
 Directus und OpenSearch authentifizieren sich über die oben gezeigten
@@ -240,7 +410,8 @@ Umgebungsvariablen.
 
 ## Plugins und Skills {#plugins-skills}
 
-Plugins stehen im Array `plugin`:
+Plugins stehen in opencode 2.x im Array `plugins`, in 1.x im Array `plugin`. Ein Beispiel für
+1.x:
 
 ```json
 {
@@ -249,10 +420,10 @@ Plugins stehen im Array `plugin`:
 ```
 
 :::warning[Plugins für 1.x laufen nicht in opencode 2.x]
-opencode 2.x hat eine neue Plugin-API, das Array heißt dort `plugins`. Plugins für 1.x lädt
-2.x nicht, auch wenn du den Schlüssel umbenennst. Das gilt auch für `opencode-scheduler`, es
-baut auf der Plugin-API von 1.x auf. Prüf deshalb vor dem Umstieg bei jedem Plugin, ob es 2.x
-schon unterstützt.
+opencode 2.x hat eine neue Plugin-API. Plugins für 1.x lädt 2.x nicht, auch wenn du den
+Schlüssel in `plugins` umbenennst. Das gilt auch für `opencode-scheduler`, es baut auf der
+Plugin-API von 1.x auf. Prüf deshalb vor dem Umstieg bei jedem Plugin, ob es 2.x schon
+unterstützt.
 :::
 
 Skills liegen unter `~/.config/opencode/skills/`, ein Verzeichnis pro Skill.
@@ -279,14 +450,30 @@ ausführen) und schicke denselben Prompt dort ab.
 
 ### Der Agent antwortet, bearbeitet aber nie eine Datei oder führt einen Befehl aus {#no-tool-calls}
 
-Dem Modell fehlt `"tool_call": true` in seinem `models`-Eintrag.
+Dem `models`-Eintrag des Modells fehlt die Tool-Unterstützung: `"tools": true` unter
+`capabilities` in opencode 2.x, `"tool_call": true` in 1.x.
 
 ### Der Agent wiederholt denselben Tool-Call {#repeated-tool-calls}
 
 Der Agent liest dieselben Dateien wieder und wieder ein und kommt nie dazu, etwas zu ändern.
 opencode bricht so eine Schleife nicht von sich aus ab, und jeder Durchlauf geht von deinem
 Token-Kontingent ab. Leg deshalb in der `opencode.json` fest, wie viele Schritte jeder Agent
-höchstens machen darf:
+höchstens machen darf. opencode 2.x liest das aus `agents`, 1.x aus `agent`:
+
+<Tabs groupId="opencode-version">
+  <TabItem value="v2" label="opencode 2.x" default>
+
+```json
+{
+  "agents": {
+    "build": { "steps": 30 },
+    "plan": { "steps": 30 }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem value="v1" label="opencode 1.x">
 
 ```json
 {
@@ -296,6 +483,9 @@ höchstens machen darf:
   }
 }
 ```
+
+  </TabItem>
+</Tabs>
 
 Ist die Grenze erreicht, verlangt opencode vom Modell keinen weiteren Tool-Call mehr, sondern
 eine Zusammenfassung dessen, was es bisher erledigt hat.
