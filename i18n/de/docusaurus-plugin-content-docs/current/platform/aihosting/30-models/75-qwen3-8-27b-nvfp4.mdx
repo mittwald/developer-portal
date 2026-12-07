@@ -324,25 +324,40 @@ print(response.choices[0].message.content)             # endgültige Antwort
 
 ## Empfohlene Inferenzparameter
 
-Das Modell hat je nach Anwendungsfall unterschiedliche empfohlene Einstellungen. Greedy-Decoding (temperature 0) sollte vermieden werden – es kann zu Leistungseinbußen und endlosen Wiederholungen führen.
+Das Modell hat je nach Anwendungsfall unterschiedliche empfohlene Einstellungen. Die Werte unten
+empfiehlt Alibaba in der [offiziellen Model Card](https://huggingface.co/Qwen/Qwen3.8-27B#best-practices). Greedy-Decoding (temperature 0) sollte
+vermieden werden – es kann zu Leistungseinbußen und endlosen Wiederholungen führen.
 
-### Thinking-Modus (Standard)
+`top_k`, `min_p` und `repetition_penalty` gehören nicht zur OpenAI-API. Mit dem OpenAI-SDK übergibst
+du sie in `extra_body`, zum Beispiel `extra_body={"top_k": 20}`.
 
-| Parameter          | Wert |
-| ------------------ | ---- |
-| `temperature`      | 1.0  |
-| `top_p`            | 0.95 |
-| `top_k`            | 20   |
-| `presence_penalty` | 0.0  |
+### Thinking-Modus (Standard) {#params-thinking}
 
-### Non-Thinking-Modus (`enable_thinking: false`)
+| Parameter            | Wert |
+| -------------------- | ---- |
+| `temperature`        | 1.0  |
+| `top_p`              | 0.95 |
+| `top_k`              | 20   |
+| `min_p`              | 0.0  |
+| `presence_penalty`   | 0.0  |
+| `repetition_penalty` | 1.0  |
 
-| Parameter          | Wert |
-| ------------------ | ---- |
-| `temperature`      | 0.7  |
-| `top_p`            | 0.8  |
-| `top_k`            | 20   |
-| `presence_penalty` | 1.5  |
+Das sind auch die Server-Standardwerte für dieses Modell. Im Thinking-Modus kannst du sie also alle
+weglassen.
+
+### Non-Thinking-Modus (`enable_thinking: false`) {#params-non-thinking}
+
+| Parameter            | Wert |
+| -------------------- | ---- |
+| `temperature`        | 0.7  |
+| `top_p`              | 0.8  |
+| `top_k`              | 20   |
+| `min_p`              | 0.0  |
+| `presence_penalty`   | 1.5  |
+| `repetition_penalty` | 1.0  |
+
+Die Server-Standardwerte sind die des Thinking-Modus. Schaltest du Thinking ab, setz also mindestens
+`temperature`, `top_p` und `presence_penalty` ausdrücklich.
 
 Wiederholt sich das Modell endlos, erhöhe `presence_penalty` schrittweise bis 2.0. Hohe Werte
 mischen gelegentlich Sprachen und kosten etwas Qualität, gehe also nur so hoch wie nötig.
@@ -369,7 +384,7 @@ Für Agenten empfehlen wir deshalb:
   heraus, ein Schrittlimit beendet sie. Wie das in opencode geht, steht unter
   [Der Agent wiederholt denselben Tool-Call](/docs/v2/agentic-integration/cli-agents/opencode#repeated-tool-calls).
 
-### Ausgabelänge
+### Ausgabelänge {#output-length}
 
 Über `max_tokens` steuerst du Kosten und Wartezeit. Weil die Reasoning-Token aus demselben Budget
 kommen, darf der Wert hier höher liegen als bei einem Modell ohne Reasoning:
@@ -379,6 +394,10 @@ kommen, darf der Wert hier höher liegen als bei einem Modell ohne Reasoning:
 | Standardanfragen                                       | 32.768                   |
 | Komplexe Aufgaben (Mathematik, Programmierwettbewerbe) | 81.920                   |
 | Lange Agent-Durchläufe mit `reasoning_effort: xhigh`   | 131.072                  |
+
+Die Model Card empfiehlt bis zu 262.144 Token für das Reasoning plus 131.072 für die Antwort. Das
+setzt ein Kontextfenster von 1.000.000 Token voraus. Hier teilen sich Prompt, Reasoning und Antwort
+256.000 Token, `max_tokens` kann also höchstens das Fenster minus deinen Prompt betragen.
 
 ## Tipps für spezifische Aufgaben
 
