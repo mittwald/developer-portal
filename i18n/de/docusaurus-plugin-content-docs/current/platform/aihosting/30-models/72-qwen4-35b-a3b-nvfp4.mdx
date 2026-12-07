@@ -25,7 +25,7 @@ Es eignet sich für und unterstützt:
 Folgende Limitierungen gelten:
 
 - Maximale Context-Länge: 1.048.576 Token, Eingabe und Ausgabe zusammen
-- Höchstens 5 Bilder pro Anfrage
+- Keine feste Grenze für die Zahl der Bilder pro Anfrage: Die Grenze setzen das Kontextfenster und die Anfragegröße von höchstens 25 MB
 - Bilder müssen als Base64-kodierte Data-URLs übermittelt werden (keine Remote-URLs)
 - Keine Videoeingabe auf diesem Endpunkt, obwohl das Modell selbst Videos verarbeiten kann
 
@@ -46,7 +46,7 @@ Das Modell kennt vier Reasoning-Tiefen. Gib sie als `reasoning_effort` mit, entw
 | `low`             | Schnelle Antworten mit wenig Nachdenken                       |
 | `off`             | Klassifikation, Routing, Extraktion, kurze Standardantworten  |
 
-Groß- und Kleinschreibung zählt. `none` wird angenommen und wirkt wie `off`.
+Groß- und Kleinschreibung zählt. Auf der obersten Ebene schreibst du `none` statt `off`: Das OpenAI-Anfrageformat kennt dort kein `off`, es kommt als `400` zurück. In `chat_template_kwargs` gehen `off` und `none`.
 
 Viele OpenAI-Clients schicken `reasoning_effort` auf der obersten Ebene der Anfrage mit, neben `model`, und zwar standardmäßig als `medium` oder `minimal`. Diese beiden Werte kennt das Modell nicht. Auf der obersten Ebene behandeln wir `medium` deshalb wie `high` und `minimal` wie `low`. Solche Clients funktionieren also ohne Änderung. In `chat_template_kwargs` nimm nur die Werte aus der Tabelle: Jeder andere Wert, auch `medium` und `minimal`, kommt dort als `400` zurück.
 
@@ -155,7 +155,7 @@ In Agentenläufen mit vielen Runden spart eine niedrigere Stufe nicht immer Toke
 
 ### Thinking-Modus deaktivieren {#disable-thinking}
 
-Setz `reasoning_effort` auf `off` oder schick `enable_thinking: false`. `enable_thinking` wirkt nur innerhalb von `chat_template_kwargs`. Auf oberster Ebene der Anfrage wird es stillschweigend ignoriert, und das Modell denkt weiter nach.
+Setz `reasoning_effort` auf der obersten Ebene auf `none` oder in `chat_template_kwargs` auf `off`, oder schick `enable_thinking: false`. `enable_thinking` wirkt nur innerhalb von `chat_template_kwargs`. Auf oberster Ebene der Anfrage wird es stillschweigend ignoriert, und das Modell denkt weiter nach.
 
 ```python
 extra_body={"chat_template_kwargs": {"reasoning_effort": "off"}}
@@ -230,9 +230,9 @@ Die Model Card empfiehlt für lange agentische Aufgaben bis zu 262.144 Token fü
 
 ### Vision (Bild zu Text) {#vision}
 
-Schick Bilder als Base64-kodierte Data-URLs. Höchstens 5 Bilder passen in eine Anfrage, ein sechstes wird mit `400` abgelehnt. Größere Mengen verteilst du auf mehrere Anfragen.
+Schick Bilder als Base64-kodierte Data-URLs. Eine feste Grenze für die Zahl der Bilder pro Anfrage gibt es nicht. Die Grenze setzen das Kontextfenster und die Anfragegröße: Eine Anfrage darf höchstens 25 MB groß sein, nach Base64 bleiben davon etwa 18 MB für Bilddaten. Ein großes Foto belegt bis zu etwa 16.000 Token, ein Bild mit 1024 px an der längsten Kante deutlich weniger.
 
-Für eine reine Bildbeschreibung kostet Thinking nur Zeit und verbessert das Ergebnis nicht. Schalte es mit `reasoning_effort: "off"` ab und nimm die Parameter für den Non-Thinking-Modus.
+Für eine reine Bildbeschreibung kostet Thinking nur Zeit und verbessert das Ergebnis nicht. Schalte es ab (`reasoning_effort: "none"` auf der obersten Ebene) und nimm die Parameter für den Non-Thinking-Modus.
 
 Verkleinere Bilder vor dem Kodieren auf höchstens 1024 px an der längsten Kante. Größere Bilder machen die Anfrage langsamer. Eine fertige Hilfsfunktion findest du in den [Python-Beispielen](../../examples/python/#vision-encoding) oder [JavaScript-Beispielen](../../examples/javascript/#vision-encoding).
 
@@ -256,7 +256,7 @@ So ziehst du eine funktionierende Integration um:
 
 1. Ändere `model` auf `Qwen4-35B-A3B-NVFP4`.
 2. Setz `presence_penalty` für Anfragen im Thinking-Modus auf 0.0, oder lass es weg und nimm den Standardwert.
-3. Übergibst du `reasoning_effort` in `chat_template_kwargs`, nimm `xhigh`, `high`, `low` oder `off`. Auf der obersten Ebene gehen auch `medium` und `minimal`.
+3. Übergibst du `reasoning_effort` in `chat_template_kwargs`, nimm `xhigh`, `high`, `low` oder `off`. Auf der obersten Ebene schreibst du `none` statt `off`, dort gehen auch `medium` und `minimal`.
 4. Schickt deine Integration lange Gespräche, prüf deinen Kontextverbrauch. Erhaltene Reasoning-Blöcke zählen ins Fenster, `preserve_thinking: false` stellt das alte Verhalten wieder her.
 
 ## Nutzungsbedingungen und Lizenz {#nutzungsbedingungen-und-lizenzhinweise}

@@ -26,7 +26,7 @@ It supports and is suitable for:
 The following limitations apply:
 
 - Maximum context length: 1,048,576 tokens, input and output together
-- At most 5 images per request
+- No fixed limit on the number of images per request: the context window and the request size of at most 25 MB set the bound
 - Images must be submitted as Base64-encoded data URLs (no remote URLs)
 - Video input is not offered on this endpoint, even though the model itself can process video
 
@@ -47,7 +47,7 @@ The model accepts four reasoning depths. Pass them as `reasoning_effort`, either
 | `low`            | Fast responses with minimal thinking                        |
 | `off`            | Classification, routing, extraction, short standard answers |
 
-The values are case-sensitive. `none` is accepted and means the same as `off`.
+The values are case-sensitive. At the top level, write `none` instead of `off`: the OpenAI request format has no `off` there, so it comes back as a `400`. Inside `chat_template_kwargs`, `off` and `none` both work.
 
 Many OpenAI clients send `reasoning_effort` at the top level of the request, next to `model`, and default to `medium` or `minimal`. The model doesn't know these two, so at the top level we treat `medium` as `high` and `minimal` as `low`. Such clients work without changes. Inside `chat_template_kwargs`, use only the values from the table: any other value there, including `medium` and `minimal`, comes back as a `400`.
 
@@ -156,7 +156,7 @@ In agent runs with many turns, a lower level does not always save tokens overall
 
 ### Disabling thinking mode {#disable-thinking}
 
-Set `reasoning_effort` to `off`, or send `enable_thinking: false`. `enable_thinking` only works inside `chat_template_kwargs`: at the top level of the request it is silently ignored and the model keeps thinking.
+Set `reasoning_effort` to `none` at the top level or to `off` inside `chat_template_kwargs`, or send `enable_thinking: false`. `enable_thinking` only works inside `chat_template_kwargs`: at the top level of the request it is silently ignored and the model keeps thinking.
 
 ```python
 extra_body={"chat_template_kwargs": {"reasoning_effort": "off"}}
@@ -231,9 +231,9 @@ The model card recommends up to 262,144 tokens for reasoning plus 131,072 for th
 
 ### Vision (image to text) {#vision}
 
-Send images as Base64-encoded data URLs. At most 5 images fit into one request; a sixth is rejected with a `400`. Split larger batches across requests.
+Send images as Base64-encoded data URLs. There is no fixed limit on the number of images per request. The bounds are the context window and the request size: a whole request may be at most 25 MB, which Base64 leaves about 18 MB of image data. A large photo takes up to about 16,000 tokens, an image of 1024 px on the longest edge far fewer.
 
-For plain image description, thinking adds latency without improving the result, so switch it off with `reasoning_effort: "off"` and use the non-thinking parameters.
+For plain image description, thinking adds latency without improving the result, so switch it off (`reasoning_effort: "none"` at the top level) and use the non-thinking parameters.
 
 Resize images to a maximum of 1024 px on the longest edge before encoding. Larger images make the request slower. See the [Python examples](../../examples/python/#vision-encoding) or [JavaScript examples](../../examples/javascript/#vision-encoding) for a ready-to-use helper.
 
@@ -257,7 +257,7 @@ What to do when you move a working integration across:
 
 1. Change `model` to `Qwen4-35B-A3B-NVFP4`.
 2. Drop `presence_penalty` to 0.0 for thinking-mode requests, or leave it out and take the default.
-3. If you pass `reasoning_effort` inside `chat_template_kwargs`, use `xhigh`, `high`, `low` or `off`. At the top level, `medium` and `minimal` are also accepted.
+3. If you pass `reasoning_effort` inside `chat_template_kwargs`, use `xhigh`, `high`, `low` or `off`. At the top level, use `none` instead of `off`; `medium` and `minimal` are accepted there as well.
 4. If your integration sends long conversations, check your context use. Kept reasoning blocks count towards the window; `preserve_thinking: false` restores the old behaviour.
 
 ## Terms of use and licensing {#terms-of-use-and-licensing}
