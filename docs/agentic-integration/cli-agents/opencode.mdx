@@ -5,6 +5,8 @@ sidebar_position: 3
 ---
 
 import PlanCompatibility from "@site/src/components/PlanCompatibility";
+import Tabs from "@theme/Tabs";
+import TabItem from "@theme/TabItem";
 
 # opencode with mittwald AI Hosting
 
@@ -42,6 +44,89 @@ opencode reads configuration from either location:
 - **Global:** `~/.config/opencode/opencode.json`
 - **Per project:** `opencode.json` in the project root
 
+opencode 2.x and 1.x use different configuration formats. Pick the tab for the version you
+installed.
+
+<Tabs groupId="opencode-version">
+  <TabItem value="v2" label="opencode 2.x" default>
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "mittwald/DeepSeek-V4.1-Flash-1017",
+  "providers": {
+    "mittwald": {
+      "name": "mittwald AI Hosting",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "env": ["MITTWALD_API_KEY"],
+      "settings": {
+        "baseURL": "https://llm.aihosting.mittwald.de/v1"
+      },
+      "models": {
+        "DeepSeek-V4.1-Flash-1017": {
+          "name": "DeepSeek-V4.1-Flash-1017",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          },
+          "limit": { "context": 1048576, "output": 131072 }
+        },
+        "Qwen3.8-27B-NVFP4": {
+          "name": "Qwen3.8-27B-NVFP4",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          },
+          "limit": { "context": 256000, "output": 32768 }
+        },
+        "Qwen3.6-35B-A3B-FP8": {
+          "name": "Qwen3.6-35B-A3B-FP8",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          },
+          "limit": { "context": 256000, "output": 32768 }
+        },
+        "gpt-oss-120b": {
+          "name": "gpt-oss-120b",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"],
+            "reasoning": { "supported": true }
+          },
+          "limit": { "context": 131072, "output": 32768 }
+        },
+        "GLM-OCR": {
+          "name": "GLM-OCR",
+          "capabilities": {
+            "tools": false,
+            "input": ["image"],
+            "output": ["text"]
+          },
+          "limit": { "context": 131072, "output": 4096 }
+        }
+      }
+    }
+  }
+}
+```
+
+opencode reads the API key from the environment variable named in `env`:
+
+```shellsession
+user@local $ export MITTWALD_API_KEY=sk-your-api-key-here
+```
+
+  </TabItem>
+  <TabItem value="v1" label="opencode 1.x">
+
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
@@ -52,7 +137,7 @@ opencode reads configuration from either location:
       "name": "mittwald AI Hosting",
       "options": {
         "baseURL": "https://llm.aihosting.mittwald.de/v1",
-        "apiKey": "sk-..."
+        "apiKey": "{env:MITTWALD_API_KEY}"
       },
       "models": {
         "DeepSeek-V4.1-Flash-1017": {
@@ -90,35 +175,44 @@ opencode reads configuration from either location:
 }
 ```
 
-Replace `sk-...` with your AI Hosting API key. You create it in the **AI-Hosting**
-section of your mStudio project — see
+`{env:MITTWALD_API_KEY}` reads the API key from the environment variable of that name:
+
+```shellsession
+user@local $ export MITTWALD_API_KEY=sk-your-api-key-here
+```
+
+  </TabItem>
+</Tabs>
+
+Replace `sk-your-api-key-here` with your AI Hosting API key. You create it in the
+**AI-Hosting** section of your mStudio project — see
 [Gaining access](/docs/v2/platform/aihosting/access-and-usage/access). An mStudio API
 token from your profile settings is a different credential and will not work here.
 
 The default model, `DeepSeek-V4.1-Flash-1017`, is the largest model we offer and the one we recommend for coding agents. Its context window holds 1,048,576 tokens, input and output together, and it can write
 up to 262,144 tokens per request. The `output` value of 131,072 follows the model page's
-recommendation for coding agents and leaves the rest of the window for input. The model is in
+[recommendation for coding agents](/docs/v2/platform/aihosting/models/deepseek-v4-1-flash-1017#output-length)
+and leaves the rest of the window for input. The model is in
 the [Testphase](../../platform/aihosting/20-access-and-usage/40-lifecycle.mdx#testphase): we can shut it down at short notice, and its behavior and feature set can still change. For a production-stable default, set `model` to
 `mittwald/Qwen3.8-27B-NVFP4` (Stable).
 
-:::note[Declare `tool_call` explicitly]
-Without `"tool_call": true`, opencode will not offer the model its tools, and the agent
-can only produce text — it cannot edit files or run commands. Set it on every model you
-intend to drive the agent with. `GLM-OCR` above is the counter-example: it has no
-tool-calling support at all, so it is declared with `"tool_call": false` and kept out of
-the agent's model rotation. Check each model's limits on its page in the
-[AI models documentation](/docs/v2/platform/aihosting/models).
+:::note[Declare tool support explicitly]
+Set `"tools": true` under `capabilities` (2.x) or `"tool_call": true` (1.x) on every model you
+intend to drive the agent with. Without it, opencode 1.x doesn't offer the model its tools,
+and the agent can only produce text — it can't edit files or run commands. `GLM-OCR` above is
+the counter-example: it has no tool-calling support at all, so it's declared with
+`"tools": false` or `"tool_call": false`. In 2.x the explicit `false` matters, because 2.x
+assumes tool support for a model that doesn't declare it. Check each model's limits on its
+page in the [AI models documentation](/docs/v2/platform/aihosting/models).
 :::
 
-:::note[opencode 2.x reads this configuration unchanged]
-The example uses the 1.x configuration format, which opencode 2.x still supports. It reads the
-same files and converts the `provider` block when it loads them. 2.x ignores the per-model
-`reasoning` field and logs a warning about it; that doesn't affect thinking, which the model
-controls on the server side. 2.x also has a native format (`providers`, `package`, `settings`,
-`capabilities.tools`), described in opencode's
-[migration guide](https://opencode.ai/v2/docs/migrate-v1/). Converting to it is optional. Don't
-convert a file that opencode 1.x still reads, because 1.x doesn't understand the native 2.x
-format.
+:::note[opencode 2.x also reads the 1.x format]
+opencode 2.x still accepts the 1.x configuration and converts the `provider` block when it
+loads the file. The published schema marks `provider` as deprecated, so new configurations
+should use the 2.x format. 2.x ignores the per-model `reasoning: true` of the 1.x format and
+logs a warning about it. opencode 1.x doesn't understand the 2.x format, so keep a file that
+1.x still reads in the 1.x format. opencode's
+[migration guide](https://opencode.ai/v2/docs/migrate-v1/) lists every renamed key.
 :::
 
 ## Verifying the connection {#verify}
@@ -129,7 +223,7 @@ opencode run --auto "Create a file called hello.txt containing the word hello, t
 
 Expected: opencode writes the file, reads it back, and reports the contents. Run this in
 a scratch directory — the agent writes files where you start it. A plain question would
-succeed even with `tool_call` missing, which is why the check writes a file.
+succeed even with tool support missing, which is why the check writes a file.
 
 Without `--auto`, you need to approve the file write before it happens. `--auto`
 auto-approves permissions that are not explicitly denied. In opencode 2.x, `--standalone`
@@ -152,12 +246,85 @@ opencode run "optimize the database queries in user_service.py"
 
 ## MCP servers {#mcp}
 
-MCP servers are declared in the top-level `mcp` object. Each entry is one of two
-shapes:
+MCP servers are declared in the `mcp` object: in opencode 2.x under `mcp.servers`, in 1.x
+directly in `mcp`. Each entry is one of two shapes:
 
 - `"type": "local"` — `command` is an **array**: the executable followed by its
   arguments. `environment` is optional and sets environment variables for the server.
 - `"type": "remote"` — `url` points at an MCP endpoint.
+
+<Tabs groupId="opencode-version">
+  <TabItem value="v2" label="opencode 2.x" default>
+
+A server is active once it's listed. To switch one off without removing it, set
+`"disabled": true`.
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "fetch": {
+        "type": "local",
+        "command": ["uvx", "mcp-server-fetch"]
+      },
+      "playwright": {
+        "type": "local",
+        "command": ["npx", "-y", "@playwright/mcp"]
+      },
+      "sequential-thinking": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@modelcontextprotocol/server-sequential-thinking"
+        ]
+      },
+      "directus": {
+        "type": "local",
+        "command": ["npx", "-y", "@directus/content-mcp"],
+        "environment": {
+          "DIRECTUS_URL": "https://your-directus-instance.com",
+          "DIRECTUS_TOKEN": "your-directus-token"
+        }
+      },
+      "opensearch": {
+        "type": "local",
+        "command": ["uvx", "opensearch-mcp-server-py"],
+        "environment": {
+          "OPENSEARCH_URL": "https://localhost:9200",
+          "OPENSEARCH_USERNAME": "your-opensearch-username",
+          "OPENSEARCH_PASSWORD": "your-opensearch-password"
+        }
+      },
+      "typo3": {
+        "type": "local",
+        "command": [
+          "mw",
+          "app",
+          "exec",
+          "--quiet",
+          "--installation-id=a-XXXXX",
+          "vendor/bin/typo3",
+          "mcp:server"
+        ]
+      },
+      "mittwald": {
+        "type": "remote",
+        "url": "https://mcp.mittwald.de/mcp"
+      }
+    }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem value="v1" label="opencode 1.x">
+
+Each server needs `"enabled": true`.
 
 ```json
 {
@@ -227,13 +394,17 @@ shapes:
 }
 ```
 
+  </TabItem>
+</Tabs>
+
 For the mittwald server's authentication and token lifecycle, see
 [MCP Integration](/docs/v2/agentic-integration/mcp/). The TYPO3, Directus and
 OpenSearch servers authenticate through the environment variables shown above.
 
 ## Plugins and skills {#plugins-skills}
 
-Plugins are listed in the `plugin` array:
+Plugins are listed in the `plugins` array in opencode 2.x and in the `plugin` array in 1.x.
+A 1.x example:
 
 ```json
 {
@@ -242,9 +413,9 @@ Plugins are listed in the `plugin` array:
 ```
 
 :::warning[1.x plugins don't run in opencode 2.x]
-opencode 2.x has a new plugin API and calls the array `plugins`. Plugins written for 1.x don't
-load in 2.x, even if you rename the key. `opencode-scheduler` is one of them: it's built
-against the 1.x plugin API. Before you upgrade, check whether each plugin you use supports 2.x.
+opencode 2.x has a new plugin API. Plugins written for 1.x don't load in 2.x, even if you
+rename the key to `plugins`. `opencode-scheduler` is one of them: it's built against the 1.x
+plugin API. Before you upgrade, check whether each plugin you use supports 2.x.
 :::
 
 Skills go in `~/.config/opencode/skills/`, one directory per skill.
@@ -269,13 +440,29 @@ with no subcommand) and send the same prompt there.
 
 ### The agent answers but never edits a file or runs a command {#no-tool-calls}
 
-The model is missing `"tool_call": true` in its `models` entry.
+The model's `models` entry lacks tool support: `"tools": true` under `capabilities` in
+opencode 2.x, `"tool_call": true` in 1.x.
 
 ### The agent keeps repeating the same tool call {#repeated-tool-calls}
 
 The agent reads the same files again and again and never gets to an edit. By default opencode
 doesn't stop such a loop, and every iteration counts against your token quota. Set a step limit
-for each agent in `opencode.json`:
+for each agent in `opencode.json`. opencode 2.x reads it from `agents`, 1.x from `agent`:
+
+<Tabs groupId="opencode-version">
+  <TabItem value="v2" label="opencode 2.x" default>
+
+```json
+{
+  "agents": {
+    "build": { "steps": 30 },
+    "plan": { "steps": 30 }
+  }
+}
+```
+
+  </TabItem>
+  <TabItem value="v1" label="opencode 1.x">
 
 ```json
 {
@@ -285,6 +472,9 @@ for each agent in `opencode.json`:
   }
 }
 ```
+
+  </TabItem>
+</Tabs>
 
 `steps` is the maximum number of agentic iterations. When the agent reaches it, opencode asks the
 model to summarise its work instead of making another tool call.
