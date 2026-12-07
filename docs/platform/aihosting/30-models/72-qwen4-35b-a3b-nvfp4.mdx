@@ -47,7 +47,9 @@ The model accepts four reasoning depths. Pass them as `reasoning_effort`, either
 | `low`            | Fast responses with minimal thinking                        |
 | `off`            | Classification, routing, extraction, short standard answers |
 
-The values are case-sensitive. `none` is accepted and means the same as `off`. Any other value, including `medium` and `minimal`, comes back as a `400` that lists the accepted ones. Many OpenAI clients send `reasoning_effort: "medium"` by default: set it to `high` or `low` explicitly in such a client.
+The values are case-sensitive. `none` is accepted and means the same as `off`.
+
+Many OpenAI clients send `reasoning_effort` at the top level of the request, next to `model`, and default to `medium` or `minimal`. The model doesn't know these two, so at the top level we treat `medium` as `high` and `minimal` as `low`. Such clients work without changes. Inside `chat_template_kwargs`, use only the values from the table: any other value there, including `medium` and `minimal`, comes back as a `400`.
 
 The model may answer a task it considers simple without thinking, even at a level other than `off`.
 
@@ -255,7 +257,7 @@ What to do when you move a working integration across:
 
 1. Change `model` to `Qwen4-35B-A3B-NVFP4`.
 2. Drop `presence_penalty` to 0.0 for thinking-mode requests, or leave it out and take the default.
-3. If your client sends `reasoning_effort: "medium"` or `"minimal"`, change it to `high` or `low`.
+3. If you pass `reasoning_effort` inside `chat_template_kwargs`, use `xhigh`, `high`, `low` or `off`. At the top level, `medium` and `minimal` are also accepted.
 4. If your integration sends long conversations, check your context use. Kept reasoning blocks count towards the window; `preserve_thinking: false` restores the old behaviour.
 
 ## Terms of use and licensing {#terms-of-use-and-licensing}
