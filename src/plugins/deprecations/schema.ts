@@ -69,5 +69,22 @@ export const deprecationSchema = z
     path: ["scope"],
   });
 
+/**
+ * Translation of a deprecation, as written in
+ * `i18n/<locale>/deprecations/<slug>.yaml`: only its texts, so that dates,
+ * scopes and operations cannot differ between languages. Deprecations
+ * without a translation are shown in English.
+ */
+export const deprecationTranslationSchema = z.strictObject({
+  title: z.string().min(1),
+  summary: z.string().min(1),
+  description: z.string().min(1),
+  /** Required if, and only if, the deprecation has a replacement */
+  replacement: z.string().optional(),
+});
+
 export type DeprecationInput = z.infer<typeof deprecationSchema>;
+export type DeprecationTranslation = z.infer<
+  typeof deprecationTranslationSchema
+>;
 export type OperationReference = z.infer<typeof operationReference>;

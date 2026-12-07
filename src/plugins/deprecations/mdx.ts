@@ -1,3 +1,4 @@
+import type { DeprecationMessages } from "./messages";
 import type { OperationReference } from "./schema";
 import type { DeprecationSummary } from "./types";
 
@@ -24,28 +25,26 @@ function frontMatter(title: string, description: string): string {
 }
 
 export function overviewMdx({
-  title,
-  description,
+  messages: m,
   feeds,
   deprecations,
 }: {
-  title: string;
-  description: string;
+  messages: DeprecationMessages;
   feeds: { rss: string; atom: string };
   deprecations: DeprecationSummary[];
 }): string {
   const sections = [
-    ["upcoming", "Upcoming", deprecations.filter((d) => d.status === "active")],
-    ["past", "Past", deprecations.filter((d) => d.status === "past")],
+    ["upcoming", m.upcoming, deprecations.filter((d) => d.status === "active")],
+    ["past", m.past, deprecations.filter((d) => d.status === "past")],
   ] as const;
 
   return [
-    frontMatter(title, description),
+    frontMatter(m.title, m.description),
     `import { DeprecationFeeds, DeprecationTable } from "${COMPONENTS}";`,
-    `# ${escapeMarkdown(title)}`,
-    `${escapeMarkdown(description)}. Deprecated APIs and features keep working until their sunset date.`,
+    `# ${escapeMarkdown(m.title)}`,
+    `${escapeMarkdown(m.description)}. ${escapeMarkdown(m.intro)}`,
     `<DeprecationFeeds rss=${prop(feeds.rss)} atom=${prop(feeds.atom)} />`,
-    deprecations.length === 0 && "There are no deprecations at the moment.",
+    deprecations.length === 0 && escapeMarkdown(m.empty),
     ...sections
       .filter(([, , items]) => items.length > 0)
       .map(
@@ -58,11 +57,13 @@ export function overviewMdx({
 }
 
 export function deprecationMdx({
+  messages: m,
   deprecation: d,
   operations,
   description,
   replacement,
 }: {
+  messages: DeprecationMessages;
   deprecation: DeprecationSummary;
   operations: (OperationReference & { summary?: string })[];
   /** MDX */
@@ -85,9 +86,10 @@ export function deprecationMdx({
     `<DeprecationFacts announced=${prop(d.announced)} sunset=${prop(d.sunset ?? null)} />`,
     escapeMarkdown(d.summary),
     operationItems.length > 0 &&
-      `## Affected API operations {#affected-operations}\n\n${operationItems.join("\n")}`,
-    `## Details {#details}\n\n${description.trim()}`,
-    replacement && `## Replacement {#replacement}\n\n${replacement.trim()}`,
+      `## ${escapeMarkdown(m.affectedOperations)} {#affected-operations}\n\n${operationItems.join("\n")}`,
+    `## ${escapeMarkdown(m.details)} {#details}\n\n${description.trim()}`,
+    replacement &&
+      `## ${escapeMarkdown(m.replacement)} {#replacement}\n\n${replacement.trim()}`,
   ]
     .filter(Boolean)
     .join("\n\n");

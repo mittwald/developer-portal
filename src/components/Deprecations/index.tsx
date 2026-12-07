@@ -1,4 +1,6 @@
 import React from "react";
+import Translate, { translate } from "@docusaurus/Translate";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import MDXComponents from "@theme/MDXComponents";
 import {
   AccentBox,
@@ -29,14 +31,31 @@ import styles from "./styles.module.css";
  */
 
 /**
- * Formats an ISO date (YYYY-MM-DD). In UTC, so that server and client render
- * the same date.
+ * Formats ISO dates (YYYY-MM-DD) in the current locale. In UTC, so that
+ * server and client render the same date.
  */
-function formatDate(isoDate: string): string {
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "long",
-    timeZone: "UTC",
-  }).format(new Date(isoDate));
+function useFormatDate(): (isoDate: string) => string {
+  const { i18n } = useDocusaurusContext();
+  const format = new Intl.DateTimeFormat(
+    i18n.localeConfigs[i18n.currentLocale]?.htmlLang ?? i18n.currentLocale,
+    { dateStyle: "long", timeZone: "UTC" },
+  );
+  return (isoDate) => format.format(new Date(isoDate));
+}
+
+function SunsetDate({ sunset }: { sunset: string | null | undefined }) {
+  const formatDate = useFormatDate();
+  if (sunset) {
+    return <>{formatDate(sunset)}</>;
+  }
+  return (
+    <Translate
+      id="components.Deprecations.notScheduled"
+      description="Sunset date of a deprecation that has none yet"
+    >
+      not scheduled yet
+    </Translate>
+  );
 }
 
 function scopeColor(scope: DeprecationScope): BadgeProps["color"] {
@@ -50,12 +69,34 @@ function ScopeBadges({ scopes }: { scopes: DeprecationScope[] }) {
     <>
       {scopes.map((scope) => (
         <Badge key={scope} color={scopeColor(scope)}>
-          {scopeLabel(scope)}
+          {scope === "product"
+            ? translate({
+                id: "components.Deprecations.scope.product",
+                message: "Product",
+                description:
+                  "Scope of deprecations of the product in general (not API or CLI)",
+              })
+            : scopeLabel(scope)}
         </Badge>
       ))}
     </>
   );
 }
+
+const announcedLabel = () =>
+  translate({
+    id: "components.Deprecations.announced",
+    message: "Announced",
+    description: "Label of the date a deprecation was announced",
+  });
+
+const sunsetLabel = () =>
+  translate({
+    id: "components.Deprecations.sunset",
+    message: "Sunset",
+    description:
+      "Label of the date from which deprecated behaviour is gone (sunset)",
+  });
 
 /** Status and scopes of a deprecation, above its title */
 export function DeprecationBadges({
@@ -68,9 +109,23 @@ export function DeprecationBadges({
   return (
     <div className={styles.badges}>
       {status === "active" ? (
-        <Badge color="orange">Deprecated</Badge>
+        <Badge color="orange">
+          <Translate
+            id="components.Deprecations.status.active"
+            description="Badge of a deprecation before its sunset date"
+          >
+            Deprecated
+          </Translate>
+        </Badge>
       ) : (
-        <Badge color="neutral">Sunset reached</Badge>
+        <Badge color="neutral">
+          <Translate
+            id="components.Deprecations.status.past"
+            description="Badge of a deprecation after its sunset date"
+          >
+            Sunset reached
+          </Translate>
+        </Badge>
       )}
       <ScopeBadges scopes={scopes} />
     </div>
@@ -85,15 +140,18 @@ export function DeprecationFacts({
   announced: string;
   sunset: string | null;
 }) {
+  const formatDate = useFormatDate();
   return (
     <div className={styles.facts}>
       <LabeledValue>
-        <Label>Announced</Label>
+        <Label>{announcedLabel()}</Label>
         <Content>{formatDate(announced)}</Content>
       </LabeledValue>
       <LabeledValue>
-        <Label>Sunset</Label>
-        <Content>{sunset ? formatDate(sunset) : "not scheduled yet"}</Content>
+        <Label>{sunsetLabel()}</Label>
+        <Content>
+          <SunsetDate sunset={sunset} />
+        </Content>
       </LabeledValue>
     </div>
   );
@@ -122,13 +180,39 @@ export function DeprecationFeeds({ rss, atom }: { rss: string; atom: string }) {
         <Flex align="center" wrap="wrap" gap="m">
           <Flex grow>
             <Text>
-              <strong>Stay informed:</strong> subscribe to the feed to be
-              notified about new deprecations.
+              <strong>
+                <Translate
+                  id="components.Deprecations.feeds.stayInformed"
+                  description="Emphasized start of the text of the box with the deprecation feeds"
+                >
+                  Stay informed:
+                </Translate>
+              </strong>{" "}
+              <Translate
+                id="components.Deprecations.feeds.text"
+                description="Text of the box with the deprecation feeds; the feeds are in English only"
+              >
+                subscribe to the feed to be notified about new deprecations.
+              </Translate>
             </Text>
           </Flex>
           <Flex wrap="wrap" gap="s">
-            <FeedButton href={rss} label="RSS feed" />
-            <FeedButton href={atom} label="Atom feed" />
+            <FeedButton
+              href={rss}
+              label={translate({
+                id: "components.Deprecations.feeds.rss",
+                message: "RSS feed",
+                description: "Label of the button linking to the RSS feed",
+              })}
+            />
+            <FeedButton
+              href={atom}
+              label={translate({
+                id: "components.Deprecations.feeds.atom",
+                message: "Atom feed",
+                description: "Label of the button linking to the Atom feed",
+              })}
+            />
           </Flex>
         </Flex>
       </Section>
@@ -144,15 +228,30 @@ export function DeprecationTable({
 }) {
   const Table = MDXComponents.table;
   const Anchor = MDXComponents.a;
+  const formatDate = useFormatDate();
 
   return (
     <Table>
       <thead>
         <tr>
-          <th>Deprecation</th>
-          <th>Scope</th>
-          <th>Announced</th>
-          <th>Sunset</th>
+          <th>
+            <Translate
+              id="components.Deprecations.table.deprecation"
+              description="Table header of the deprecation column on the deprecations overview"
+            >
+              Deprecation
+            </Translate>
+          </th>
+          <th>
+            <Translate
+              id="components.Deprecations.table.scope"
+              description="Table header of the scope column on the deprecations overview (product, CLI, API)"
+            >
+              Scope
+            </Translate>
+          </th>
+          <th>{announcedLabel()}</th>
+          <th>{sunsetLabel()}</th>
         </tr>
       </thead>
       <tbody>
@@ -168,7 +267,9 @@ export function DeprecationTable({
               </div>
             </td>
             <td>{formatDate(d.announced)}</td>
-            <td>{d.sunset ? formatDate(d.sunset) : "not scheduled yet"}</td>
+            <td>
+              <SunsetDate sunset={d.sunset} />
+            </td>
           </tr>
         ))}
       </tbody>

@@ -1,5 +1,6 @@
+import path from "node:path";
 import type { SidebarsConfig } from "@docusaurus/plugin-content-docs";
-import { readDeprecations } from "./load";
+import { localizedContentPath, readDeprecations } from "./load";
 
 type SidebarItemConfig = Extract<SidebarsConfig[string], unknown[]>[number];
 
@@ -11,6 +12,7 @@ interface DeprecationSidebarOptions {
    * the docs version plus the plugin's `routeBasePath`
    */
   basePath: string;
+  /** Translated in i18n/<locale>/docusaurus-plugin-content-docs/current.json */
   label?: string;
 }
 
@@ -20,13 +22,20 @@ interface DeprecationSidebarOptions {
  * themselves are created by the deprecations plugin, so the entries are
  * links; categories can only link to docs, so the overview link is passed in
  * `customProps.href` (see src/theme/DocSidebarItem/Category).
+ *
+ * The entries are labelled with the titles in the locale being built, which
+ * Docusaurus sets in DOCUSAURUS_CURRENT_LOCALE.
  */
 export function deprecationsSidebarCategory({
   contentPath,
   basePath,
   label = "Deprecations",
 }: DeprecationSidebarOptions): SidebarItemConfig {
-  const deprecations = readDeprecations(contentPath);
+  const locale = process.env.DOCUSAURUS_CURRENT_LOCALE;
+  const deprecations = readDeprecations(
+    contentPath,
+    locale && localizedContentPath(path.join("i18n", locale)),
+  );
   const link = (title: string, slug: string) => ({
     type: "link" as const,
     label: title,

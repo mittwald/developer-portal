@@ -13,8 +13,18 @@ import type {
 import { toVersionMetadataProp } from "@docusaurus/plugin-content-docs/lib/props.js";
 import { type APIVersion, getOperationById, specs } from "../../openapi/specs";
 import rehypeFlowSections from "../rehypeFlowSections";
-import { type DeprecationSource, readDeprecations } from "./load";
+import {
+  type DeprecationSource,
+  localizedContentPath,
+  readDeprecations,
+} from "./load";
 import { deprecationMdx, overviewMdx } from "./mdx";
+import {
+  type DeprecationMessages,
+  defaultMessages,
+  messagesTranslationFile,
+  translateMessages,
+} from "./messages";
 import remarkOperationLinks from "./remarkOperationLinks";
 import { scopeLabel } from "./scopes";
 import type {
@@ -33,8 +43,14 @@ export interface DeprecationsPluginOptions {
   docsVersion?: string;
   /** Docs sidebar shown on the pages; see `sidebar.ts` for its entries */
   sidebar?: string;
+  /** Translated in i18n/<locale>/deprecations/options.json */
   title?: string;
   description?: string;
+}
+
+interface DeprecationsContent {
+  deprecations: DeprecationSource[];
+  messages: DeprecationMessages;
 }
 
 const PLUGIN_NAME = "deprecations";
@@ -62,23 +78,36 @@ function findOperation(operationId: string, apiVersion: string) {
  *
  * The pages are MDX generated from the YAML files, compiled like docs; the
  * Markdown fields of a deprecation may use MDX.
+ *
+ * In other locales, the texts of a deprecation are taken from
+ * `i18n/<locale>/deprecations/<slug>.yaml` if it exists (see
+ * `deprecationTranslationSchema`), the texts of the generated pages from
+ * `i18n/<locale>/deprecations/options.json`. The feeds are English only: they
+ * are written by the build of the default locale, and the pages of the other
+ * locales link to them.
  */
 export default async function deprecationsPlugin(
   context: LoadContext,
   // Docusaurus types plugin options as unknown
   pluginOptions: unknown,
-): Promise<Plugin<DeprecationSource[]>> {
+): Promise<Plugin<DeprecationsContent>> {
   const options = (pluginOptions ?? {}) as DeprecationsPluginOptions;
-  const { siteDir, baseUrl, siteConfig, generatedFilesDir } = context;
+  const { siteDir, baseUrl, siteConfig, generatedFilesDir, i18n } = context;
   const contentPath = path.resolve(siteDir, options.path ?? "deprecations");
+  const localizedPath = localizedContentPath(context.localizationDir);
   const routeBasePath = options.routeBasePath ?? "deprecations";
   const docsPluginId = options.docsPluginId ?? "default";
   const docsVersion = options.docsVersion ?? "current";
   const sidebar = options.sidebar ?? "apiSidebar";
-  const title = options.title ?? "Deprecations";
-  const description =
-    options.description ??
-    "Deprecated APIs and product features of the mittwald platform";
+  // Untranslated, for the feeds
+  const englishMessages = defaultMessages({
+    title: options.title ?? "Deprecations",
+    description:
+      options.description ??
+      "Deprecated APIs and product features of the mittwald platform",
+  });
+  const isDefaultLocale = i18n.currentLocale === i18n.defaultLocale;
+  const feedBaseUrl = i18n.localeConfigs[i18n.defaultLocale]!.baseUrl;
 
   // Where Docusaurus puts the files of createData (and so the generated MDX)
   const dataDir = path.join(generatedFilesDir, PLUGIN_NAME, "default");
@@ -109,10 +138,11 @@ export default async function deprecationsPlugin(
   // Set in allContentLoaded, once the path of the docs version is known
   let basePermalink = "";
   let deprecations: DeprecationSummary[] = [];
-  const feeds = () => ({
-    rss: `${basePermalink}rss.xml`,
-    atom: `${basePermalink}atom.xml`,
-  });
+  // Paths of the feeds (of the default locale)
+  const feeds = () => {
+    const feedPath = `${feedBaseUrl}${basePermalink.slice(baseUrl.length)}`;
+    return { rss: `${feedPath}rss.xml`, atom: `${feedPath}atom.xml` };
+  };
 
   function summarize({ slug, file, input, status }: DeprecationSource) {
     try {
@@ -197,11 +227,28 @@ export default async function deprecationsPlugin(
     name: PLUGIN_NAME,
 
     getPathsToWatch() {
-      return [path.join(contentPath, "*.{yaml,yml}")];
+      return [
+        path.join(contentPath, "*.{yaml,yml}"),
+        path.join(localizedPath, "*.{yaml,yml,json}"),
+      ];
     },
 
     async loadContent() {
-      return readDeprecations(contentPath);
+      return {
+        deprecations: readDeprecations(contentPath, localizedPath),
+        messages: englishMessages,
+      };
+    },
+
+    async getTranslationFiles({ content }) {
+      return [messagesTranslationFile(content.messages)];
+    },
+
+    translateContent({ content, translationFiles }) {
+      return {
+        ...content,
+        messages: translateMessages(content.messages, translationFiles[0]),
+      };
     },
 
     /*
@@ -230,7 +277,8 @@ export default async function deprecationsPlugin(
       const rootPath = `${version.path.replace(/\/$/, "")}/${routeBasePath}`;
       basePermalink = `${rootPath}/`;
 
-      const sources = allContent[PLUGIN_NAME]?.default as DeprecationSource[];
+      const { deprecations: sources, messages } = allContent[PLUGIN_NAME]
+        ?.default as DeprecationsContent;
       const summarized = sources.map(summarize);
       deprecations = summarized.map(({ summary }) => summary);
 
@@ -253,7 +301,17 @@ export default async function deprecationsPlugin(
           modules: {
             content: await createMdx(
               "overview.mdx",
-              overviewMdx({ title, description, feeds: feeds(), deprecations }),
+              overviewMdx({
+                messages,
+                // Absolute: Flow links resolve paths against the base URL of
+                // the current locale (see src/theme/Root.tsx), while the
+                // feeds are those of the default locale
+                feeds: {
+                  rss: absoluteUrl(feeds().rss),
+                  atom: absoluteUrl(feeds().atom),
+                },
+                deprecations,
+              }),
             ),
           },
         },
@@ -267,6 +325,7 @@ export default async function deprecationsPlugin(
               content: await createMdx(
                 `deprecation-${summary.slug}.mdx`,
                 deprecationMdx({
+                  messages,
                   deprecation: summary,
                   operations,
                   description: sources[index]!.input.description,
@@ -315,6 +374,7 @@ export default async function deprecationsPlugin(
       if (!basePermalink) {
         return {};
       }
+      const feedTitle = `${siteConfig.title}: ${englishMessages.title}`;
       return {
         headTags: [
           {
@@ -323,7 +383,8 @@ export default async function deprecationsPlugin(
               rel: "alternate",
               type: "application/rss+xml",
               href: feeds().rss,
-              title: `${siteConfig.title}: ${title} (RSS)`,
+              hreflang: i18n.defaultLocale,
+              title: `${feedTitle} (RSS)`,
             },
           },
           {
@@ -332,7 +393,8 @@ export default async function deprecationsPlugin(
               rel: "alternate",
               type: "application/atom+xml",
               href: feeds().atom,
-              title: `${siteConfig.title}: ${title} (Atom)`,
+              hreflang: i18n.defaultLocale,
+              title: `${feedTitle} (Atom)`,
             },
           },
         ],
@@ -341,9 +403,13 @@ export default async function deprecationsPlugin(
 
     /*
      * Feed items contain the rendered page (like the feeds of the blog
-     * plugin), without the title, with absolute URLs
+     * plugin), without the title, with absolute URLs. English only: written
+     * by the build of the default locale.
      */
     async postBuild({ outDir }) {
+      if (!isDefaultLocale) {
+        return;
+      }
       // outDir is the output directory of the current locale, which is
       // served at the base URL
       const outputPath = (permalink: string) =>
@@ -380,9 +446,9 @@ export default async function deprecationsPlugin(
       const feed = new Feed({
         id: absoluteUrl(basePermalink),
         link: absoluteUrl(basePermalink),
-        title: `${siteConfig.title}: ${title}`,
-        description,
-        language: context.i18n.currentLocale,
+        title: `${siteConfig.title}: ${englishMessages.title}`,
+        description: englishMessages.description,
+        language: i18n.defaultLocale,
         copyright: `Copyright © ${new Date().getFullYear()} Mittwald CM Service GmbH & Co. KG`,
         updated: items[0] ? new Date(items[0].announced) : undefined,
         feedLinks: {
