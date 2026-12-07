@@ -321,25 +321,40 @@ print(response.choices[0].message.content)             # final answer
 
 ## Recommended inference parameters
 
-The model has different recommended settings depending on the use case. Do not use greedy decoding (temperature 0) - it can cause performance degradation and repetitions.
+The model has different recommended settings depending on the use case. The values below are the
+ones Alibaba recommends in the [official model card](https://huggingface.co/Qwen/Qwen3.8-27B#best-practices). Do not use greedy decoding
+(temperature 0) - it can cause performance degradation and repetitions.
 
-### Thinking mode (default)
+`top_k`, `min_p` and `repetition_penalty` are not part of the OpenAI API. With the OpenAI SDK, pass
+them in `extra_body`, for example `extra_body={"top_k": 20}`.
 
-| Parameter          | Value |
-| ------------------ | ----- |
-| `temperature`      | 1.0   |
-| `top_p`            | 0.95  |
-| `top_k`            | 20    |
-| `presence_penalty` | 0.0   |
+### Thinking mode (default) {#params-thinking}
 
-### Non-thinking mode (`enable_thinking: false`)
+| Parameter            | Value |
+| -------------------- | ----- |
+| `temperature`        | 1.0   |
+| `top_p`              | 0.95  |
+| `top_k`              | 20    |
+| `min_p`              | 0.0   |
+| `presence_penalty`   | 0.0   |
+| `repetition_penalty` | 1.0   |
 
-| Parameter          | Value |
-| ------------------ | ----- |
-| `temperature`      | 0.7   |
-| `top_p`            | 0.8   |
-| `top_k`            | 20    |
-| `presence_penalty` | 1.5   |
+These are also the server defaults for this model, so in thinking mode you can leave all of them
+out.
+
+### Non-thinking mode (`enable_thinking: false`) {#params-non-thinking}
+
+| Parameter            | Value |
+| -------------------- | ----- |
+| `temperature`        | 0.7   |
+| `top_p`              | 0.8   |
+| `top_k`              | 20    |
+| `min_p`              | 0.0   |
+| `presence_penalty`   | 1.5   |
+| `repetition_penalty` | 1.0   |
+
+The server defaults are the thinking-mode values, so set at least `temperature`, `top_p` and
+`presence_penalty` explicitly when you switch thinking off.
 
 If you see endless repetition, raise `presence_penalty` in steps up to 2.0. Higher values can
 occasionally mix languages and cost a little quality, so raise it only as far as needed.
@@ -361,7 +376,7 @@ millions of tokens in a single session. For agents:
 - **Set a step limit in the agent.** Sampling parameters don't end a loop, a step limit does. For
   opencode, see [The agent keeps repeating the same tool call](/docs/v2/agentic-integration/cli-agents/opencode#repeated-tool-calls).
 
-### Output length
+### Output length {#output-length}
 
 Set `max_tokens` according to task complexity to control cost and latency. Because reasoning tokens
 come out of the same budget, be more generous here than you would be with a non-reasoning model:
@@ -371,6 +386,10 @@ come out of the same budget, be more generous here than you would be with a non-
 | Standard queries                               | 32,768                   |
 | Complex problems (math, programming contests)  | 81,920                   |
 | Long agent runs with `reasoning_effort: xhigh` | 131,072                  |
+
+The model card recommends up to 262,144 tokens for reasoning plus 131,072 for the final answer. That
+assumes a 1,000,000-token context window. Here prompt, reasoning and answer share 256,000 tokens, so
+`max_tokens` can be at most the window minus your prompt.
 
 ## Tips for specific tasks
 
