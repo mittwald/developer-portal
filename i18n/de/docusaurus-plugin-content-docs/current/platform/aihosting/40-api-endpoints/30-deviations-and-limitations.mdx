@@ -10,9 +10,9 @@ Obwohl unsere API kompatibel zur OpenAI-API ist, gibt es einige Einschränkungen
 
 - Nur ausgewählte Endpunkte sind implementiert (siehe [Liste](../supported-endpoints/))
 - Einige Parameter wie `logprobs` und `functions` (je nach Modell) sind nicht verfügbar. `n` ist auf 4 begrenzt, siehe [Einträge pro Anfrage](#entries-per-request)
-- Vision-Input erfolgt derzeit nur über Base64, nicht über URLs
+- Bilder gehen als Base64-Data-URLs oder als öffentliche `http`-/`https`-URLs. Bild-URLs mit Weiterleitung werden nicht unterstützt
 - Auf `/v1/audio/speech` antwortet eine ungültige `voice`, `language` oder `instructions` mit HTTP 400 und einem allgemeinen `Got bad request.`, das den Parameter nicht nennt. `response_format` und `speed` werden dagegen mit einer Meldung abgewiesen, die das Feld nennt. Siehe [Modellseite zu Qwen3-TTS](../../models/qwen3-tts-customvoice/#fehlerantworten)
-- Der Parameter `response_format` akzeptiert ausschließlich den Wert `"text"`. Die OpenAI-Variante `{"type": "json_object"}` wird nicht unterstützt und stillschweigend ignoriert. Um zuverlässig JSON-Ausgaben zu erhalten, formuliere die Anforderung direkt im System-Prompt oder in der Nutzernachricht (z. B. „Antworte ausschließlich mit einem validen JSON-Objekt.").
+- `response_format` akzeptiert `{"type": "json_schema", ...}` und `{"type": "json_object"}` bei Chat-Modellen, deren Modellseite strukturierte Ausgabe nennt. Der Server beschränkt die Ausgabe dann auf gültiges JSON beziehungsweise auf das Schema. Bei anderen Modellen formuliere die Anforderung im System-Prompt oder in der Nutzernachricht (z. B. „Antworte ausschließlich mit einem validen JSON-Objekt.“).
 
 ## Limitierungen {#limitations}
 

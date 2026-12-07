@@ -27,7 +27,7 @@ The following limitations apply:
 - Maximum context length: 1,048,576 tokens, input and output together
 - Maximum output length: 262,144 tokens per request
 - Video input is not supported
-- Images must be submitted as Base64-encoded data URLs
+- Images as Base64-encoded data URLs or as public `http`/`https` URLs. A URL must point directly at the image file: redirects are not supported
 
 **Thinking mode is enabled by default, at reasoning depth `high`.** The model thinks even before short answers. See [Controlling reasoning depth](#reasoning-effort) for the cheaper levels and for turning it off. Send the parameters inside `chat_template_kwargs`.
 
@@ -177,7 +177,7 @@ DeepSeek measured this release in several agent harnesses, among them Claude Cod
 
 ### Vision (image to text) {#vision}
 
-Send images as Base64-encoded data URLs. The model reads many images per request. In our tests, tasks that compare or count across images were reliable up to about 16 images per request.
+Send images as Base64-encoded data URLs or as public URLs. The model reads many images per request. In our tests, tasks that compare or count across images were reliable up to about 16 images per request.
 
 Resize images to a maximum of 1024 px on the longest edge before encoding. Larger images don't add detail the model uses, but they make the request slower. See the [Python examples](../../examples/python/#vision-encoding) or [JavaScript examples](../../examples/javascript/#vision-encoding) for a ready-to-use helper.
 

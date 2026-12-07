@@ -1,0 +1,268 @@
+---
+sidebar_label: Qwen4-35B-A3B-NVFP4
+description: Detaillierte Informationen zu Qwen4-35B-A3B-NVFP4
+title: Qwen4-35B-A3B-NVFP4
+---
+
+import Tabs from "@theme/Tabs";
+import TabItem from "@theme/TabItem";
+
+## Beschreibung {#description}
+
+„Qwen4-35B-A3B-NVFP4“ ist ein Mixture-of-Experts-Sprachmodell (MoE) von Alibaba mit 35 Milliarden Parametern, von denen pro Token rund 3 Milliarden mitrechnen. Dazu kommen eine N-Gramm-Embedding-Tabelle mit 20 Milliarden Parametern und rund 2 Milliarden Parameter für Multi-Token-Prediction. Es ist das erste Modell der Qwen4-Generation. Seine Architektur kombiniert lineare Attention mit Sparse Attention. Dadurch bleibt der Cache auch bei langen Eingaben klein, und das Kontextfenster fasst rund eine Million Token. Laut Alibaba ist es bei lang laufenden agentischen Aufgaben und beim Programmieren stärker als frühere Qwen-Modelle und denkt knapper nach.
+
+Dieses Modell ist in der [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). Wir können es kurzfristig abschalten, und Verhalten und Funktionsumfang können sich noch ändern. Für den produktiven Einsatz empfehlen wir Modelle mit dem Status Stable oder LTS.
+
+Es eignet sich für und unterstützt:
+
+- Textgenerierung innerhalb einer Chat-Completion (Text zu Text)
+- Tool-Calling für agentische Workflows
+- Bildverständnis (Vision)
+- Thinking / Reasoning für schrittweises Problemlösen, mit vier wählbaren Reasoning-Tiefen
+- Strukturierte Ausgabe (`response_format` mit JSON-Schema)
+- Ganze Codebasen, Dokumentsammlungen und lange Agentenverläufe in einer einzigen Anfrage
+
+Folgende Limitierungen gelten:
+
+- Maximale Context-Länge: 1.048.576 Token, Eingabe und Ausgabe zusammen
+- Maximale Ausgabelänge: 262.144 Token pro Anfrage, Reasoning und Antwort zusammen
+- Keine feste Grenze für die Zahl der Bilder pro Anfrage: Die Grenze setzen das Kontextfenster und die Anfragegröße von höchstens 25 MB
+- Bilder als Base64-kodierte Data-URLs oder als öffentliche `http`-/`https`-URLs. Eine URL muss direkt auf die Bilddatei zeigen, Weiterleitungen werden nicht unterstützt
+- Keine Videoeingabe: Der Endpunkt lehnt Videos ab, obwohl das Modell selbst Videos verarbeiten kann
+
+**Der Thinking-Modus ist standardmäßig in der Reasoning-Tiefe `high` aktiv.** Die anderen Stufen und das Abschalten findest du unter [Reasoning-Tiefe steuern](#reasoning-effort).
+
+:::warning[Eine Antwort kann leer zurückkommen, wenn `max_tokens` zu klein ist]
+Ist `max_tokens` aufgebraucht, bevor das Nachdenken fertig ist, bekommst du eine Antwort mit leerem `content` und `finish_reason: length`. Abgerechnet werden die Reasoning-Token trotzdem. Lass bei `max_tokens` genug Luft, senke die Reasoning-Tiefe oder schalte den Thinking-Modus für diese Anfrage ab. Bekommst du einen leeren `content`, schau zuerst auf `finish_reason`.
+:::
+
+### Reasoning-Tiefe steuern {#reasoning-effort}
+
+Das Modell kennt vier Reasoning-Tiefen. Gib sie als `reasoning_effort` mit, entweder in `chat_template_kwargs` oder auf oberster Ebene der Anfrage:
+
+| Stufe             | Geeignet für                                                  |
+| ----------------- | ------------------------------------------------------------- |
+| `xhigh`           | Komplexe Aufgaben, bei denen die Qualität am meisten zählt    |
+| `high` (Standard) | Übliche Aufgaben, Code mit mehreren Schritten, Tool-Schleifen |
+| `low`             | Schnelle Antworten mit wenig Nachdenken                       |
+| `off`             | Klassifikation, Routing, Extraktion, kurze Standardantworten  |
+
+Groß- und Kleinschreibung zählt. Auf der obersten Ebene schreibst du `none` statt `off`: Das OpenAI-Anfrageformat kennt dort kein `off`, es kommt als `400` zurück. In `chat_template_kwargs` gehen `off` und `none`.
+
+Viele OpenAI-Clients schicken `reasoning_effort` auf der obersten Ebene der Anfrage mit, neben `model`, und zwar standardmäßig als `medium` oder `minimal`. Diese beiden Werte kennt das Modell nicht. Auf der obersten Ebene behandeln wir `medium` deshalb wie `high` und `minimal` wie `low`. Solche Clients funktionieren also ohne Änderung. In `chat_template_kwargs` nimm nur die Werte aus der Tabelle: Jeder andere Wert, auch `medium` und `minimal`, kommt dort als `400` zurück.
+
+Hält das Modell eine Aufgabe für einfach, antwortet es auch auf einer anderen Stufe als `off` manchmal ohne nachzudenken.
+
+<Tabs groupId="language">
+  <TabItem value="python" label="Python">
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://llm.aihosting.mittwald.de/v1",
+    api_key="sk-your-api-key-here",
+)
+
+response = client.chat.completions.create(
+    model="Qwen4-35B-A3B-NVFP4",
+    messages=[{"role": "user", "content": "Fasse diesen Changelog-Eintrag in einem Satz zusammen."}],
+    temperature=1.0,
+    top_p=0.95,
+    max_tokens=32768,
+    extra_body={
+        "top_k": 20,
+        "chat_template_kwargs": {"reasoning_effort": "low"},
+    },
+)
+
+print(response.choices[0].message.content)
+```
+
+  </TabItem>
+  <TabItem value="javascript" label="JavaScript">
+
+```js
+import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://llm.aihosting.mittwald.de/v1",
+  apiKey: "sk-your-api-key-here",
+});
+
+const response = await client.chat.completions.create({
+  model: "Qwen4-35B-A3B-NVFP4",
+  messages: [
+    {
+      role: "user",
+      content: "Fasse diesen Changelog-Eintrag in einem Satz zusammen.",
+    },
+  ],
+  temperature: 1.0,
+  top_p: 0.95,
+  max_tokens: 32768,
+  // vLLM-Erweiterungen, das SDK reicht sie durch
+  top_k: 20,
+  chat_template_kwargs: { reasoning_effort: "low" },
+});
+
+console.log(response.choices[0].message.content);
+```
+
+  </TabItem>
+  <TabItem value="php" label="PHP">
+
+```php
+<?php
+// composer require openai-php/client guzzlehttp/guzzle
+require __DIR__ . '/vendor/autoload.php';
+
+$client = OpenAI::factory()
+    ->withBaseUri('https://llm.aihosting.mittwald.de/v1')
+    ->withApiKey('sk-your-api-key-here')
+    ->make();
+
+$response = $client->chat()->create([
+    'model' => 'Qwen4-35B-A3B-NVFP4',
+    'messages' => [
+        ['role' => 'user', 'content' => 'Fasse diesen Changelog-Eintrag in einem Satz zusammen.'],
+    ],
+    'temperature' => 1.0,
+    'top_p' => 0.95,
+    'top_k' => 20,
+    'max_tokens' => 32768,
+    'chat_template_kwargs' => ['reasoning_effort' => 'low'],
+]);
+
+echo $response->choices[0]->message->content;
+```
+
+  </TabItem>
+</Tabs>
+
+### Was die Stufen kosten {#reasoning-cost}
+
+Reasoning-Token zählen genau wie die Antwort gegen dein monatliches Token-Kontingent. Gemessen mit einem Testprompt, der Bitte um eine Antwort in vier Sätzen auf eine Support-Frage, je Stufe drei Läufe. Die Tabelle zeigt die Completion-Token pro Antwort (Reasoning plus Antwort). Der Tokenfaktor dieses Modells ist 1, gegen dein Kontingent zählen also genau diese Token:
+
+| Stufe             | Median | Spanne  |
+| ----------------- | ------ | ------- |
+| `xhigh`           | 652    | 421–898 |
+| `high` (Standard) | 428    | 322–688 |
+| `low`             | 324    | 139–404 |
+| `off`             | 92     | 90–92   |
+
+Bei einer Klassifikation mit einem Wort als Antwort hat das Modell auf den Stufen `xhigh` bis `low` nur 5 bis 29 Token lang nachgedacht, mit abgeschaltetem Thinking gar nicht.
+
+In Agentenläufen mit vielen Runden spart eine niedrigere Stufe nicht immer Token. Jede einzelne Runde ist schneller, aber eine flachere Analyse kann zu fehlgeschlagenen Schritten und Wiederholungen führen, die insgesamt mehr kosten.
+
+### Thinking-Modus deaktivieren {#disable-thinking}
+
+Setz `reasoning_effort` auf der obersten Ebene auf `none` oder in `chat_template_kwargs` auf `off`, oder schick `enable_thinking: false`. `enable_thinking` wirkt nur innerhalb von `chat_template_kwargs`. Auf oberster Ebene der Anfrage wird es stillschweigend ignoriert, und das Modell denkt weiter nach.
+
+```python
+extra_body={"chat_template_kwargs": {"reasoning_effort": "off"}}
+```
+
+### Reasoning über mehrere Runden {#preserve-thinking}
+
+Standardmäßig behält das Modell die Reasoning-Blöcke aller vorherigen Nachrichten im Gespräch, nicht nur die der letzten. Behalten kann es nur, was dein Client mitschickt: Das Reasoning früherer Runden steht nur dann im Prompt, wenn du die früheren Assistant-Nachrichten samt Reasoning zurückschickst. Viele Clients lassen es weg. Das hält Entscheidungen über einen Agentenlauf hinweg konsistent und verbessert die Wiederverwendung des Prefix-Caches, was die Latenz bei Folgerunden senkt. Es bedeutet aber auch, dass das Reasoning früherer Runden in dein Kontextfenster zählt.
+
+Um das Reasoning aus allen Assistant-Nachrichten vor der letzten Nutzernachricht zu entfernen, schick:
+
+```python
+extra_body={"chat_template_kwargs": {"preserve_thinking": False}}
+```
+
+### Antwort auslesen {#reading-the-response}
+
+Mit eingeschaltetem Thinking liefert das Modell zwei getrennte Felder:
+
+| Feld                                   | Inhalt                                        |
+| -------------------------------------- | --------------------------------------------- |
+| `choices[0].message.reasoning_content` | Interne Gedankenkette (kann sehr lang werden) |
+| `choices[0].message.content`           | Endgültige Antwort                            |
+
+Mit abgeschaltetem Thinking fehlt `reasoning_content` in der Antwort.
+
+## Empfohlene Inferenzparameter {#recommended-inference-parameters}
+
+Das Modell hat je nach Modus unterschiedliche empfohlene Einstellungen. Die Werte unten empfiehlt Alibaba in der [offiziellen Model Card](https://huggingface.co/Qwen/Qwen4-35B-A3B#best-practices).
+
+Unabhängig von der Model Card raten wir von Greedy-Decoding (temperature 0) ab: Bei früheren Qwen-Modellen führte es zu schlechteren Antworten und endlosen Wiederholungen.
+
+`top_k`, `min_p` und `repetition_penalty` gehören nicht zur OpenAI-API. Mit dem OpenAI-SDK übergibst du sie in `extra_body`, zum Beispiel `extra_body={"top_k": 20}`.
+
+### Thinking-Modus (Standard) {#params-thinking}
+
+| Parameter            | Wert |
+| -------------------- | ---- |
+| `temperature`        | 1.0  |
+| `top_p`              | 0.95 |
+| `top_k`              | 20   |
+| `min_p`              | 0.0  |
+| `presence_penalty`   | 0.0  |
+| `repetition_penalty` | 1.0  |
+
+Das sind auch die Server-Standardwerte für dieses Modell. Im Thinking-Modus kannst du sie also alle weglassen.
+
+### Non-Thinking-Modus (`reasoning_effort: "off"`) {#params-non-thinking}
+
+| Parameter            | Wert |
+| -------------------- | ---- |
+| `temperature`        | 0.7  |
+| `top_p`              | 0.8  |
+| `top_k`              | 20   |
+| `min_p`              | 0.0  |
+| `presence_penalty`   | 1.5  |
+| `repetition_penalty` | 1.0  |
+
+Die Server-Standardwerte sind die des Thinking-Modus. Schaltest du Thinking ab, setz also mindestens `temperature`, `top_p` und `presence_penalty` ausdrücklich.
+
+Wiederholt sich das Modell endlos, erhöhe `presence_penalty` schrittweise bis 2.0. Hohe Werte mischen gelegentlich Sprachen und kosten etwas Qualität, gehe also nur so hoch wie nötig.
+
+### Ausgabelänge {#output-length}
+
+Für lange agentische Aufgaben empfiehlt die Model Card bis zu 262.144 Token für das Reasoning plus 131.072 für die Antwort. Das ist die Empfehlung von Alibaba für deren eigenes Setup. Hier liefert eine Anfrage höchstens 262.144 Token, Reasoning und Antwort zusammen. Für alltägliche Anfragen brauchst du weit weniger, lass aber mehr Luft als bei einem Modell ohne Reasoning:
+
+| Aufgabentyp                   | Empfohlenes `max_tokens` |
+| ----------------------------- | ------------------------ |
+| Thinking aus                  | 1.024–4.096              |
+| Standardanfragen mit Thinking | 32.768                   |
+| Lange Agentenläufe, `xhigh`   | 131.072                  |
+
+## Tipps für bestimmte Aufgaben {#tips}
+
+### Vision (Bild zu Text) {#vision}
+
+Schick Bilder als Base64-kodierte Data-URLs oder als öffentliche URLs. Eine feste Grenze für die Zahl der Bilder pro Anfrage gibt es nicht. Die Grenze setzen das Kontextfenster und die Anfragegröße: Eine Anfrage darf höchstens 25 MB groß sein, nach Base64 bleiben davon etwa 18 MB für Bilddaten. Ein großes Foto belegt bis zu etwa 16.000 Token, ein Bild mit 1024 px an der längsten Kante deutlich weniger.
+
+Für eine reine Bildbeschreibung kostet Thinking nur Zeit und verbessert das Ergebnis nicht. Schalte es ab (`reasoning_effort: "none"` auf der obersten Ebene) und nimm die Parameter für den Non-Thinking-Modus.
+
+Verkleinere Bilder vor dem Kodieren auf höchstens 1024 px an der längsten Kante. Größere Bilder machen die Anfrage langsamer. Eine fertige Hilfsfunktion findest du in den [Python-Beispielen](../../examples/python/#vision-encoding) oder [JavaScript-Beispielen](../../examples/javascript/#vision-encoding).
+
+### Lange Kontexte {#long-contexts}
+
+Der volle Kontext von rund einer Million Token steht in jeder Anfrage zur Verfügung. Das Einlesen eines langen Prompts braucht Zeit. Schickst du mehrere hunderttausend Token, kommt das erste Token der Antwort spürbar später. Ein wiederholter Prefix, etwa dieselbe Codebasis in jeder Runde eines Agentenlaufs, kann im Cache liegen und wird bei Folgeanfragen dann deutlich schneller eingelesen.
+
+## Wechsel von Qwen3.6-35B-A3B-FP8 {#switching-from-qwen3-6}
+
+Beide Modelle sind Mixture-of-Experts-Modelle mit 3 Milliarden aktiven Parametern und nutzen dasselbe Tool-Calling-Format und nehmen Bilder auf dieselbe Weise an. Diese Dinge verhalten sich anders:
+
+|                                      | Qwen3.6-35B-A3B-FP8 | Qwen4-35B-A3B-NVFP4                                                        |
+| ------------------------------------ | ------------------- | -------------------------------------------------------------------------- |
+| Lebenszyklus                         | Stable              | Testphase                                                                  |
+| Kontextfenster                       | 256.000 Token       | 1.048.576 Token                                                            |
+| Thinking                             | an oder aus         | vier Stufen über `reasoning_effort`, Standard `high`                       |
+| `presence_penalty` im Thinking-Modus | 1.5                 | 0.0                                                                        |
+| Reasoning früherer Runden            | wird verworfen      | bleibt erhalten, siehe [Reasoning über mehrere Runden](#preserve-thinking) |
+
+So ziehst du eine funktionierende Integration um:
+
+1. Ändere `model` auf `Qwen4-35B-A3B-NVFP4`.
+2. Setz `presence_penalty` für Anfragen im Thinking-Modus auf 0.0, oder lass es weg und nimm den Standardwert.
+3. Übergibst du `reasoning_effort` in `chat_template_kwargs`, nimm `xhigh`, `high`, `low` oder `off`. Auf der obersten Ebene schreibst du `none` statt `off`, dort gehen auch `medium` und `minimal`.
+4. Schickt deine Integration lange Gespräche, prüf deinen Kontextverbrauch. Erhaltene Reasoning-Blöcke zählen ins Fenster, `preserve_thinking: false` stellt das alte Verhalten wieder her.
+
+## Nutzungsbedingungen und Lizenz {#nutzungsbedingungen-und-lizenzhinweise}
+
+Das Modell wird von Alibaba unter der [Apache-2.0-Lizenz](https://www.apache.org/licenses/LICENSE-2.0.html) bereitgestellt, und die Weiterverwendung der generierten Inhalte unterliegt keinen zusätzlichen Einschränkungen.
