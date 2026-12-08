@@ -1,10 +1,10 @@
 ---
 sidebar_label: Speech-to-text with Cohere Transcribe
-description: Transcribe audio with speaker separation, word timestamps, and subtitles using cohere-transcribe-03-2026 through the OpenAI-compatible API
+description: Transcribe audio with speaker separation, word timestamps, and subtitles using cohere-transcribe-2.0 through the OpenAI-compatible API
 title: Speech-to-text with Cohere Transcribe
 ---
 
-`cohere-transcribe-03-2026` serves the same `/v1/audio/transcriptions` endpoint as the OpenAI transcription API, so code written for OpenAI works by changing `base_url`. On top of plain transcription it separates speakers, returns word timestamps, and writes subtitles. See the [Cohere Transcribe model page](/docs/v2/platform/aihosting/models/cohere-transcribe-03-2026) for languages, input formats, limits, and the full response shapes.
+`cohere-transcribe-2.0` serves the same `/v1/audio/transcriptions` endpoint as the OpenAI transcription API, so code written for OpenAI works by changing `base_url`. On top of plain transcription it separates speakers, returns word timestamps, and writes subtitles. See the [Cohere Transcribe model page](/docs/v2/platform/aihosting/models/cohere-transcribe-2-0) for languages, input formats, limits, and the full response shapes.
 
 For plain transcription with `whisper-large-v3-turbo`, see [Speech-to-text with Whisper](/docs/v2/platform/aihosting/examples/whisper/).
 
@@ -28,7 +28,7 @@ client = OpenAI(
 
 with open("meeting.mp3", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026",
+        model="cohere-transcribe-2.0",
         file=f,
         language="de",
     )
@@ -36,7 +36,7 @@ with open("meeting.mp3", "rb") as f:
 print(result.text)
 ```
 
-Without `language` the model detects the language itself. Set it when you know it: on very short or unusual recordings, detection can fall back to German. A recording has to stay in one language, see [One language per request](/docs/v2/platform/aihosting/models/cohere-transcribe-03-2026#one-language).
+Without `language` the model detects the language itself. Set it when you know it: on very short or unusual recordings, detection can fall back to German. A recording has to stay in one language, see [One language per request](/docs/v2/platform/aihosting/models/cohere-transcribe-2-0#one-language).
 
 The examples below reuse `client` from this block.
 
@@ -47,7 +47,7 @@ The examples below reuse `client` from this block.
 ```python
 with open("interview.mp3", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026",
+        model="cohere-transcribe-2.0",
         file=f,
         language="de",
         response_format="diarized_json",
@@ -67,7 +67,7 @@ The model estimates how many people are speaking. If you know the number, pass i
 ```python
 with open("interview.mp3", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026",
+        model="cohere-transcribe-2.0",
         file=f,
         language="de",
         response_format="diarized_json",
@@ -110,7 +110,7 @@ Request `timestamp_granularities=["word"]` together with `response_format="verbo
 ```python
 with open("ansage.wav", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026",
+        model="cohere-transcribe-2.0",
         file=f,
         language="de",
         response_format="verbose_json",
@@ -137,7 +137,7 @@ The same argument works with `response_format="diarized_json"` if you need speak
 ```python
 with open("video.mp4", "rb") as f:
     subtitles = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026",
+        model="cohere-transcribe-2.0",
         file=f,
         language="de",
         response_format="srt",
@@ -154,7 +154,7 @@ For subtitles with speaker labels, add `diarize`:
 ```python
 with open("video.mp4", "rb") as f:
     subtitles = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026",
+        model="cohere-transcribe-2.0",
         file=f,
         language="de",
         response_format="vtt",
@@ -178,7 +178,7 @@ Pass names, product names, or technical terms that occur in the recording as `pr
 ```python
 with open("standup.mp3", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026",
+        model="cohere-transcribe-2.0",
         file=f,
         language="de",
         prompt="mStudio, Kubernetes, Container, Deployment",
@@ -210,7 +210,7 @@ def page():
 @app.post("/api/transcribe")
 def transcribe(file: UploadFile):
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026",
+        model="cohere-transcribe-2.0",
         file=(file.filename, file.file.read(), file.content_type),
         language="de",
     )
@@ -258,7 +258,7 @@ Set `language` for push-to-talk. A clip of a few words is too short for reliable
 
 ## Near-live transcription {#near-live}
 
-`cohere-transcribe-03-2026` does not transcribe audio while it is still being recorded, and there is no `/v1/realtime` endpoint for it. For live captions or continuous dictation, cut the microphone input at speech pauses on your side and send each sentence as its own request. A sentence takes only a fraction of a second to transcribe, so the text appears shortly after each pause.
+`cohere-transcribe-2.0` does not transcribe audio while it is still being recorded, and there is no `/v1/realtime` endpoint for it. For live captions or continuous dictation, cut the microphone input at speech pauses on your side and send each sentence as its own request. A sentence takes only a fraction of a second to transcribe, so the text appears shortly after each pause.
 
 The following example detects pauses by volume, with no extra model. Fluent speakers rarely pause for long, so a short pause of 300 ms ends a sentence once it is at least 3 seconds long, and after 15 seconds the example cuts regardless. In our tests with an interview recording, a word appeared on average about 5 seconds after it was spoken, at most about 15 seconds. That is fine for dictation and notes, but too slow for live subtitles or voice assistants that have to react within a second. It needs `numpy` and `sounddevice`:
 
@@ -318,7 +318,7 @@ for sentence in sentences(microphone()):
     if len(sentence) < RATE // 2:   # Skip clicks and coughs shorter than 0.5 s
         continue
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026",
+        model="cohere-transcribe-2.0",
         file=("sentence.wav", to_wav(sentence)),
         language="de",
     )
@@ -347,7 +347,7 @@ import openai
 try:
     with open("meeting.mp3", "rb") as f:
         result = client.audio.transcriptions.create(
-            model="cohere-transcribe-03-2026",
+            model="cohere-transcribe-2.0",
             file=f,
             language="de",
         )
@@ -366,7 +366,7 @@ Streaming is not supported: `stream=True` returns HTTP 400. Send the request wit
 
 Code written for `whisper-large-v3-turbo` keeps working when you change the model name. These are the differences:
 
-|                    | whisper-large-v3-turbo | cohere-transcribe-03-2026                                     |
+|                    | whisper-large-v3-turbo | cohere-transcribe-2.0                                         |
 | ------------------ | ---------------------- | ------------------------------------------------------------- |
 | Languages          | over 99                | 14                                                            |
 | Without `language` | assumes German         | detects the language                                          |
