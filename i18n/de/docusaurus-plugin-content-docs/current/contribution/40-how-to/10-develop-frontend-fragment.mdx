@@ -4,14 +4,14 @@ title: Wie man ein Frontend-Fragment entwickelt
 
 import OperationLink from "@site/src/components/OperationLink";
 
-## Wähle einen Anchor
+## Wähle einen Anchor {#select-an-anchor}
 
 Du findest die verfügbaren Anchor direkt im mStudio, wenn du Frontend-Fragmente für deine Extension konfigurierst.
 Öffne dafür den Bereich **Entwicklung** deiner Extension und füge ein Frontend-Fragment hinzu oder bearbeite ein bestehendes Frontend-Fragment.
 Die Konfiguration des Frontend-Fragments zeigt die verfügbaren Anchor und die Eigenschaften, die für den ausgewählten Anchor erforderlich sind.
 Weitere Details findest du in der [Referenz zu Anchorn für Frontend-Fragmente](../../reference/frontend-fragment-anchors).
 
-## Frontend entwickeln
+## Frontend entwickeln {#build-the-frontend}
 
 Um ein Frontend-Fragment zu entwickeln, musst du Flow Remote Elemente verwenden.
 Derzeit wird empfohlen, dein Frontend mit **React** zu bauen, da [einsatzbereite Remote Components](https://flow.mittwald.de/03-components/actions/action-group) für Flow verfügbar sind.
@@ -24,12 +24,12 @@ um die entsprechende URL als Fragment für deinen gewünschten Anchor zu verwend
 
 Um dein Frontend-Fragment lokal zu testen, siehe [Extensions testen](../testing-extensions).
 
-### Hello World Beispiel
+### Hello World Beispiel {#hello-world-example}
 
-Zuerst installiere Flow Remote Components:
+Installiere zuerst Flow Remote Components und die Ext Bridge:
 
-```sh
-npm install @mittwald/flow-remote-react-components
+```shellsession
+user@local $ npm install @mittwald/flow-remote-react-components @mittwald/ext-bridge
 ```
 
 Beispiel für ein Frontend-Fragment:
@@ -39,6 +39,7 @@ import {
   Alert,
   Content,
   Heading,
+  InlineCode,
 } from "@mittwald/flow-remote-react-components";
 import RemoteRoot from "@mittwald/flow-remote-react-components/RemoteRoot";
 import { useConfig } from "@mittwald/ext-bridge/react";
@@ -62,33 +63,38 @@ export default function Demo() {
 }
 ```
 
-### Bestandteile, die im Beispiel verwendet werden
+### Bestandteile, die im Beispiel verwendet werden {#ingredients-used-in-the-example}
 
-#### `<RemoteRoot>`
+#### `<RemoteRoot>` {#remoteroot}
 
 Diese Komponente ist die Wurzel deiner Extension.
 React-Komponenten, die unter `<RemoteRoot>` platziert sind, werden in das Fragment im mStudio synchronisiert.
 Sie sollte nur einmal pro Frontend-Fragment erscheinen und die Komponenten, die du verwenden kannst, sind begrenzt.
 Siehe die Hinweise zu [Limited Components](#limited-components).
-Wenn die `<RemoteComponent>` gemountet ist, hast du Zugriff auf die Ext Bridge.
 
-#### Flow Remote Components
+`<RemoteRoot>` verbindet dein Frontend mit dem mStudio und initialisiert die Ext Bridge.
+Sobald die Verbindung hergestellt ist, haben Komponenten unterhalb von `<RemoteRoot>` Zugriff auf die Ext Bridge.
+Außerdem übergibt `<RemoteRoot>` die mStudio-Sprache des Benutzers an die Flow-Komponenten — siehe [Internationalisierung](#internationalization).
+
+#### Flow Remote Components {#flow-remote-components}
 
 Es ist wichtig, die Remote-Version der Flow-Komponenten zu verwenden.
 Anstelle von `@mittwald/flow-react-components` musst du von `@mittwald/flow-remote-react-components` importieren.
 
 Eine vollständige Dokumentation der verfügbaren Komponenten findest du im [Flow Repository](https://flow.mittwald.de).
 
-#### `useConfig()`
+#### `useConfig()` {#useconfig}
 
 Komponenten unterhalb des `<RemoteRoot>` haben Zugriff auf die Ext Bridge-Konfiguration, indem sie den `useConfig()` Hook verwenden.
 Die Konfiguration enthält einige relevante Informationen, wie die `userId`, `projectId` oder `sessionId`.
+`useConfig()` suspendiert die Komponente, bis die Verbindung zum mStudio hergestellt ist;
+die dafür nötige `<Suspense>`-Grenze stellt `<RemoteRoot>` bereits bereit.
 
-### Hinweise zur Verwendung von Flow Remote Components
+### Hinweise zur Verwendung von Flow Remote Components {#caveats-using-flow-remote-components}
 
 Es gibt einige Einschränkungen, die du beim Entwickeln mit Remote Components beachten solltest.
 
-#### Limited Components
+#### Limited Components {#limited-components}
 
 Unter der `<RemoteRoot>`-Komponente ist es nur erlaubt, die folgenden Komponenten zu rendern:
 
@@ -109,16 +115,21 @@ Unter der `<RemoteRoot>`-Komponente ist es nur erlaubt, die folgenden Komponente
 Du kannst auch deine eigenen Komponenten erstellen, aber letztendlich müssen sie die oben aufgeführten Komponenten verwenden.
 Wenn du andere Komponenten verwendest, siehst du einen Fehler in der Konsole, der dir mitteilt, welche Komponente nicht unterstützt wird.
 
-#### Eingeschränktes benutzerdefiniertes Styling
+Nicht jede Flow-Komponente gibt es auch als Remote-Komponente.
+Jede Komponentenseite in der [Flow-Dokumentation](https://flow.mittwald.de) zeigt, ob die Komponente remote verfügbar ist, wie du sie importierst und welche ihrer Props nicht an das mStudio übertragen werden.
 
-Die folgenden Props werden in der mStudio-Ansicht nicht angewendet.
-Daher ist es nicht möglich, dein eigenes CSS zu verwenden.
+#### Eingeschränktes benutzerdefiniertes Styling {#limited-custom-styling}
+
+Es ist nicht möglich, dein eigenes CSS oder eigene Styles mitzuliefern.
+Das mStudio rendert dein Frontend mit seinen eigenen Flow-Komponenten, daher werden Stylesheets deines Frontends im mStudio nicht geladen.
 Diese Einschränkung ist nicht nur technisch, sondern auch aus Designgründen notwendig, um ein konsistentes Aussehen und Gefühl vom mStudio zu gewährleisten.
 
-- `className`
-- `style`
+Die folgenden Props werden nicht an das mStudio übertragen:
 
-#### Eventdaten
+- `style`
+- `wrapWith`
+
+#### Eventdaten {#event-data}
 
 Die meisten Eventdaten stehen deinen Eventhandlern zur Verfügung, was mit typischen lokalen React-Entwicklungspraktiken übereinstimmt.
 In bestimmten Grenzfällen können jedoch Eventdaten teilweise fehlen.
@@ -126,13 +137,87 @@ Dies geschieht, weil Events serialisiert und zurück an deine Extension übertra
 
 Wenn du Unterstützung für solche Fälle benötigst, öffne bitte ein Issue für weitere Hilfe.
 
-### Passe den mStudio-Seitenkopf für deine Extension an
+### Passe den mStudio-Seitenkopf für deine Extension an {#customize-the-mstudio-page-header-for-your-extension}
 
-Wenn du den mStudio-Seitenkopf anpassen musst – wie den Titel, das Breadcrumb oder die Aktionselemente – kannst du das Paket [`@mittwald/mstudio-ext-react-components`](https://www.npmjs.com/package/@mittwald/mstudio-ext-react-components) verwenden.
+Wenn du den mStudio-Seitenkopf anpassen musst — wie den Titel, das Breadcrumb oder die Aktionselemente — kannst du das Paket [`@mittwald/mstudio-ext-react-components`](https://www.npmjs.com/package/@mittwald/mstudio-ext-react-components) verwenden.
 
-## Verbindung zu deinem eigenen Backend
+### Internationalisierung {#internationalization}
 
-### Wann benötigst du ein Backend?
+Das mStudio übergibt die Sprache, die der Benutzer im mStudio ausgewählt hat, an dein Frontend-Fragment.
+Du musst die Sprache nicht selbst ermitteln, zum Beispiel über die Browsereinstellungen.
+
+#### Flow-Komponenten {#internationalization-flow-components}
+
+`<RemoteRoot>` konfiguriert die Flow-Komponenten mit der mStudio-Sprache.
+Texte, die in Flow-Komponenten eingebaut sind, sowie Zahlen- und Datumsformate werden automatisch lokalisiert.
+
+#### Eigene Texte {#internationalization-own-texts}
+
+Um deine eigenen Texte zu übersetzen, liest du die Sprache aus der Ext Bridge.
+In React-Komponenten unterhalb von `<RemoteRoot>` verwendest du dafür den Hook `useLanguage()`.
+Außerhalb von React verwendest du die Eigenschaft `language` von [`getConfig()`](#getconfig--useconfig-react).
+
+Die Sprache ist ein Language Tag wie `de` oder `en`.
+Verlasse dich nicht auf das genaue Format: Reduziere es auf das primäre Sprachkürzel und nutze für Sprachen, die deine Extension nicht unterstützt, eine Standardsprache als Fallback.
+
+```javascript
+import { Text } from "@mittwald/flow-remote-react-components";
+import { useLanguage } from "@mittwald/ext-bridge/react";
+
+const greetings = {
+  de: "Hallo!",
+  en: "Hello!",
+};
+
+function Greeting() {
+  const language = useLanguage().split("-")[0];
+  return <Text>{greetings[language] ?? greetings.en}</Text>;
+}
+```
+
+#### Integration mit i18next {#internationalization-i18next}
+
+Wenn du [i18next](https://www.i18next.com) verwendest, stellt die Ext Bridge einen Language Detector bereit, der die mStudio-Sprache ausliest.
+Registriere ihn mit `remoteLanguageDetectorModule()` aus `@mittwald/ext-bridge/i18next`:
+
+```javascript
+import i18next from "i18next";
+import { remoteLanguageDetectorModule } from "@mittwald/ext-bridge/i18next";
+
+i18next.use(remoteLanguageDetectorModule()).init({
+  fallbackLng: "en",
+  supportedLngs: ["de", "en"],
+  nonExplicitSupportedLngs: true,
+  resources: {
+    de: { translation: { greeting: "Hallo!" } },
+    en: { translation: { greeting: "Hello!" } },
+  },
+});
+```
+
+Der Detector wartet, bis `<RemoteRoot>` mit dem mStudio verbunden ist.
+Warte deshalb **nicht** auf den Abschluss von `i18next.init()`, bevor du `<RemoteRoot>` renderst;
+sonst läuft die Ext Bridge in einen Timeout.
+Außerhalb des Browsers, zum Beispiel beim Server-Side Rendering, liefert der Detector keine Sprache und i18next verwendet die `fallbackLng`.
+
+### Erlaube nur dem mStudio, dein Frontend einzubetten {#allow-only-mstudio-to-embed-your-frontend}
+
+Dein Frontend-Fragment ist ausschließlich für die Ausführung im mStudio gedacht.
+Dein Frontend **muss** einen `Content-Security-Policy`-Response-Header senden, der `frame-ancestors` auf die mStudio-Origins beschränkt:
+
+```
+Content-Security-Policy: frame-ancestors https://*.mittwald.de https://*.mittwald.systems
+```
+
+Verwende als Quelle weder ein einzelnes `*` noch `https:`.
+Setze den Header in der Konfiguration deines Webservers oder Frameworks; ein `<meta>`-Tag funktioniert für `frame-ancestors` nicht.
+
+`<RemoteRoot>` selbst akzeptiert nur Nachrichten von den mStudio-Origins und vom eigenen Origin deines Frontends.
+Wenn du dein Frontend während der Entwicklung mit einem anderen Host verbinden musst, übergib dessen Origin mit der Prop `allowedHostOrigins`, zum Beispiel `<RemoteRoot allowedHostOrigins={["http://localhost:3000"]}>`.
+
+## Verbindung zu deinem eigenen Backend {#connecting-your-own-backend}
+
+### Wann benötigst du ein Backend? {#when-do-you-need-a-backend}
 
 Es wird empfohlen, dein eigenes Backend hinzuzufügen, wenn du:
 
@@ -142,14 +227,14 @@ Es wird empfohlen, dein eigenes Backend hinzuzufügen, wenn du:
 
 Die Implementierung eines Backends bietet volle Flexibilität, um serverseitige Workflows zu implementieren, Sessions zu verwalten und komplexe Geschäftslogik zu definieren.
 
-Für Details zur Implementierung einer sicheren Kommunikation zwischen dem Frontend der Extension und dem Backend siehe den Abschnitt über [Session Handling und Konfigurationswerte über Ext Bridge](#session-handling-und-konfigurationswerte-über-ext-bridge).
+Für Details zur Implementierung einer sicheren Kommunikation zwischen dem Frontend der Extension und dem Backend siehe den Abschnitt über [Session Handling und Konfigurationswerte über Ext Bridge](#session-handling-and-configuration-values-via-ext-bridge).
 
-## Session Handling und Konfigurationswerte über Ext Bridge
+## Session Handling und Konfigurationswerte über Ext Bridge {#session-handling-and-configuration-values-via-ext-bridge}
 
 Da Frontend-Fragmente innerhalb eines `<iframe>` ausgeführt werden, ist die Handhabung von Cookies und das Sitzungsmanagement aufgrund von Browsereinschränkungen nicht trivial.
 
 Um dies zu adressieren, verwende das Paket `@mittwald/ext-bridge`, um ein Session-Token sicher zwischen mStudio,
-deinem Frontend und deinem Backend auszutauschen – um die Sitzungs-Kontinuität zu gewährleisten.
+deinem Frontend und deinem Backend auszutauschen — um die Sitzungs-Kontinuität zu gewährleisten.
 Ein Session-Token ist ein JWT (JSON Web Token), das vom mStudio generiert und von der Ext Bridge angefordert wird.
 Es hat eine sehr kurze Lebensdauer und kann nur innerhalb eines Frontend-Fragment-iframe von mStudio erhalten werden.
 Dein Backend kann dann das Session-Token validieren, um eingehende Anfragen deines Frontends zu authentifizieren.
@@ -160,16 +245,33 @@ Sie wird zurückgesetzt, wenn der Benutzer den mStudio-Tab schließt oder sich a
 Alle Informationen wie `sessionId`, `userId` oder `projectId` können über die Ext Bridge abgerufen werden.
 Für weitere Details siehe [`getConfig()`](#getconfig--useconfig-react).
 
-### Installation
+### Installation {#installation}
 
-```sh
-npm add @mittwald/ext-bridge
+```shellsession
+user@local $ npm add @mittwald/ext-bridge
 ```
 
-### Wie das Sessionmanagement funktioniert
+Das Paket stellt getrennte Einstiegspunkte für die verschiedenen Laufzeitumgebungen bereit:
+
+| Import                         | Läuft in                 | Exports                            |
+| ------------------------------ | ------------------------ | ---------------------------------- |
+| `@mittwald/ext-bridge/browser` | deinem Frontend          | `getConfig()`, `getSessionToken()` |
+| `@mittwald/ext-bridge/react`   | deinem Frontend          | `useConfig()`, `useLanguage()`     |
+| `@mittwald/ext-bridge/i18next` | deinem Frontend          | `remoteLanguageDetectorModule()`   |
+| `@mittwald/ext-bridge/node`    | deinem Backend           | `verify()`, `getAccessToken()`     |
+| `@mittwald/ext-bridge`         | — (nur TypeScript-Typen) | Typen wie `ExtBridgeConfig`        |
+
+:::warning
+
+Importiere `@mittwald/ext-bridge/node` niemals in deinem Frontend.
+`getAccessToken()` verwendet dein Extension Secret, das niemals an den Browser ausgeliefert werden darf.
+
+:::
+
+### Wie das Sessionmanagement funktioniert {#how-session-handling-works}
 
 1. Dein Frontend fordert vor jeder Backend-Anfrage ein Session-Token an.
-   **Hinweis**: Session-Token sind kurzlebig – fordere immer ein frisches Token für _jede_ Anfrage an.
+   **Hinweis**: Session-Token sind kurzlebig — fordere immer ein frisches Token für _jede_ Anfrage an.
    Die Ext Bridge wird das aktuelle Token automatisch wiederverwenden, solange es gültig bleibt.
 
 2. Dein Backend validiert das Session-Token.
@@ -178,38 +280,41 @@ npm add @mittwald/ext-bridge
 
 4. _(Optional)_ Dein Backend kann ein Access Token anfordern, um mit der [mittwald API](https://developer.mittwald.de/de/docs/v2/reference/) zu interagieren.
 
-### Unterschied zwischen Session-Token und Access Token
+### Unterschied zwischen Session-Token und Access Token {#difference-between-session-token-and-access-token}
 
 - Ein **Session-Token** wird **client-seitig** von deinem Frontend über `@mittwald/ext-bridge` angefordert.
   Es ist kurzlebig und wird verwendet, um die Kommunikation zwischen dem Frontend und deinem Backend zu authentifizieren.
   Ein gültiges Session-Token beweist, dass eine Anfrage von einem angemeldeten Benutzer innerhalb von mStudio stammt.
   Es gewährt **nicht** (direkt) Zugriff auf die mittwald API.
 
-- Ein **Access Token** hingegen wird **server-seitig** von deinem Backend angefordert – unter Verwendung des Session-Tokens und des globalen Secrets deiner Extension.
-  Dieses globale Secret ist **nicht** dasselbe wie das Secret der Extensions Instance, das verwendet wird, um einzelne Extension Instances zu authentifizieren.
-  Ein Access Token ist erforderlich, um dein Backend gegen [mittwald API](https://developer.mittwald.de/de/docs/v2/reference/) zu authentifizieren.
+- Ein **Access Token** hingegen wird **server-seitig** von deinem Backend angefordert — unter Verwendung des Session-Tokens und des globalen Secrets deiner Extension.
+  Dieses globale Secret ist **nicht** dasselbe wie das Secret der Extension Instance, das verwendet wird, um einzelne Extension Instances zu authentifizieren.
+  Ein Access Token ist erforderlich, um dein Backend gegen die [mittwald API](https://developer.mittwald.de/de/docs/v2/reference/) zu authentifizieren.
 
 :::important
 
-Erstelle immer ein neues Access Token auf Anfrage. Cache oder wiederverwende niemals Access Token.
+Access Token laufen ab. Verwende ein Access Token nicht über seinen Ablaufzeitpunkt hinaus, sondern fordere stattdessen ein neues an.
+Details findest du unter [Access Token anfordern](#getting-an-access-token-to-access-the-mittwald-api).
 
 :::
 
-### Frontend-Implementierung
+### Frontend-Implementierung {#frontend-implementation}
 
-#### `getSessionToken()`
+#### `getSessionToken()` {#getsessiontoken}
 
 Verwende `getSessionToken()`, um ein Session-Token zu generieren.
 
 :::important
 
-- Server-Side Rendering (SSR) wird für diese Funktionalität **nicht unterstützt** – diese Funktion muss **client-seitig** aufgerufen werden.
-- Die Methode ist **nur verfügbar**, nachdem die `<RemoteRoot>`-Komponente gerendert wurde.
-- Rufe **nicht** `getSessionToken()` während des initialen Renderns auf (z. B. innerhalb von `useEffect`). Stattdessen rufe es **kurz bevor** du eine Backend-Anfrage machst, auf.
+- Server-Side Rendering (SSR) wird für diese Funktionalität **nicht unterstützt** — diese Funktion muss **client-seitig** aufgerufen werden.
+- Die Funktion wartet, bis `<RemoteRoot>` mit dem mStudio verbunden ist.
+  Kommt die Verbindung nicht innerhalb weniger Sekunden zustande, zum Beispiel weil `<RemoteRoot>` nicht gerendert wird oder dein Frontend nicht im mStudio läuft, wird das zurückgegebene Promise abgelehnt.
+- Rufe **nicht** `getSessionToken()` während des initialen Renderns auf (z. B. innerhalb von `useEffect`).
+  Stattdessen rufe es **kurz bevor** du eine Backend-Anfrage machst, auf.
 
 :::
 
-#### Beispiel: Axios-Interceptor
+#### Beispiel: Axios-Interceptor {#example-axios-interceptors}
 
 Da Session-Token kurzlebig sind, wird empfohlen, eine HTTP-Client-Middleware oder einen Interceptor zu verwenden, der automatisch ein frisches Token an jede ausgehende Anfrage anhängt.
 
@@ -226,10 +331,18 @@ axios.interceptors.request.use(async (request) => {
 });
 ```
 
-#### `getConfig()` / `useConfig()` (React)
+#### `getConfig()` / `useConfig()` (React) {#getconfig--useconfig-react}
 
 Durch die Verwendung von `getConfig()` oder `useConfig()` (für React) kannst du Parameter abrufen, die für deine Frontend-Implementierung nützlich sind.
-Der Rückgabetyp ist:
+`getConfig()` gibt ein Promise zurück, das aufgelöst wird, sobald `<RemoteRoot>` mit dem mStudio verbunden ist:
+
+```javascript
+import { getConfig } from "@mittwald/ext-bridge/browser";
+
+const { projectId, language } = await getConfig();
+```
+
+Die Konfiguration hat die folgende Struktur:
 
 ```typescript
 type ExtBridgeConfig = {
@@ -237,26 +350,51 @@ type ExtBridgeConfig = {
   userId: string;
   extensionId: string;
   extensionInstanceId: string;
-  appInstallationId?: string;
-  projectId?: string;
+
+  // Vom mStudio bereitgestellt
+  language: string;
+  theme: "dark" | "light";
+
+  // Schlüssel der gebuchten Variante, falls deine Extension Varianten anbietet
+  variantKey?: string;
+
+  // Kontextparameter, abhängig vom Anchor
   customerId?: string;
+  projectId?: string;
+  appInstallationId?: string;
+  // …und weitere Kontextparameter, wie containerId, databaseId oder domainId
 };
 ```
+
+Du kannst diesen Typ mit `import type { ExtBridgeConfig } from "@mittwald/ext-bridge"` importieren.
 
 Je nach Anchor können die kontextuellen Parameter wie `projectId` oder `appInstallationId` vorhanden oder nicht vorhanden sein.
 Wenn dein Frontend-Fragment beispielsweise einen Anchor verwendet, der im Hauptnavigationsmenü der Organisation definiert ist, werden weder `projectId` noch `appInstallationId` gesetzt sein.
 Die verfügbaren Kontextparameter werden im mStudio angezeigt, wenn du das Frontend-Fragment konfigurierst.
 
-### Backend-Implementierung
+Verwende `language` und `theme` aus der Konfiguration statt der Browsereinstellungen, da sie die Einstellungen des Benutzers im mStudio widerspiegeln.
+Mehr zu `language` erfährst du unter [Internationalisierung](#internationalization).
 
-#### `verify()`
+### Backend-Implementierung {#backend-implementation}
 
-Verwende die Methode `verify()`, um ein Session-Token zu validieren.
-Wenn dies erfolgreich ist, bestätigt es, dass die Anfrage von einem angemeldeten Benutzer aus mStudio stammt; andernfalls wird ein Fehler ausgelöst.
+#### `verify()` {#verify}
 
-#### Session-Token-Payload
+Verwende die Methode `verify()` aus `@mittwald/ext-bridge/node`, um ein Session-Token zu validieren.
+Wenn dies erfolgreich ist, bestätigt es, dass die Anfrage von einem angemeldeten Benutzer aus mStudio für deine Extension stammt; andernfalls wird ein Fehler ausgelöst.
 
-Die Methode `verify()` gibt die verifizierten und decodierten Informationen des Smession Token in der folgenden Struktur zurück:
+`verify()` benötigt die ID deiner Extension als Option `extensionId`.
+Die Methode lehnt Session-Token ab, die für andere Extensions ausgestellt wurden, und löst einen Fehler aus, wenn `extensionId` fehlt.
+
+:::warning
+
+Verifiziere ein Session-Token immer, bevor du seinen Inhalt verwendest.
+Session-Token werden vom Browser gesendet; ohne Verifizierung ist ihrem Inhalt nicht zu trauen.
+
+:::
+
+#### Session-Token-Payload {#session-token-payload}
+
+Die Methode `verify()` gibt die verifizierten und decodierten Informationen des Session-Tokens in der folgenden Struktur zurück:
 
 ```typescript
 type SessionTokenPayload = {
@@ -265,23 +403,26 @@ type SessionTokenPayload = {
   extensionId: string;
   extensionInstanceId: string;
   contextId: string;
-  context: "project" | "organization";
+  context: "project" | "customer";
   scopes: string[];
+  variantKey?: string | null;
+  authenticatableWithoutSecret: boolean;
+  publicKeySerial: string;
 };
 ```
 
-#### Beispiel: Express-Middleware
+#### Beispiel: Express-Middleware {#example-express-middleware}
 
 Beispiel für eine Express-Middleware, die das Session-Token überprüft und den Payload an den Request anhängt:
 
 ```javascript
-import { verify } from "@mittwald/ext-bridge";
+import { verify } from "@mittwald/ext-bridge/node";
 
 app.use((req, res, next) => {
   const token = req.headers["x-session-token"];
   if (!token) return next("router");
 
-  verify(token)
+  verify(token, { extensionId: process.env.MY_EXT_ID })
     .then((session) => {
       req.sessionToken = session;
       next();
@@ -290,11 +431,11 @@ app.use((req, res, next) => {
 });
 ```
 
-#### Access Token anfordern, um auf die mittwald API zuzugreifen
+#### Access Token anfordern, um auf die mittwald API zuzugreifen {#getting-an-access-token-to-access-the-mittwald-api}
 
 Du kannst das Session-Token auch verwenden, um ein Access Token für die Authentifizierung bei der mittwald API anzufordern.
 
-Dieser Vorgang ist durch dein globales _Extensions Secret_ gesichert.
+Dieser Vorgang ist durch dein globales _Extension Secret_ gesichert.
 Du kannst dieses Secret über die API-Route <OperationLink operation="extension-generate-extension-secret" /> generieren oder rotieren.
 
 Sobald du es abgerufen hast, stelle sicher, dass das Extension Secret sicher gespeichert und nur für dein Backend zugänglich ist.
@@ -305,21 +446,23 @@ Du kannst jetzt die Methode `getAccessToken` wie folgt verwenden:
 ```ts
 import { getAccessToken } from "@mittwald/ext-bridge/node";
 
-const accessToken = await getAccessToken(
+const { publicToken } = await getAccessToken(
   sessionTokenFromRequest,
   process.env.MY_EXT_SECRET,
 );
 
 const projectsResponse = await fetch("https://api.mittwald.de/v2/projects", {
   headers: {
-    Authorization: `Bearer ${accessToken}`,
+    Authorization: `Bearer ${publicToken}`,
   },
 });
 ```
 
+`getAccessToken()` gibt ein Objekt zurück, das das Access Token in `publicToken` und seinen Ablaufzeitpunkt in `expiry` enthält.
+
 :::important
 
-Erstelle immer ein frisches Access Token bei Bedarf.
-Cache oder wiederverwende niemals Access Token.
+Beachte den Ablaufzeitpunkt `expiry` eines Access Tokens.
+Du kannst ein Access Token wiederverwenden, bis es abläuft, solltest es aber niemals unbegrenzt cachen; fordere ein neues Access Token an, sobald das bisherige abgelaufen ist.
 
 :::
