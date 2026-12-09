@@ -1,8 +1,8 @@
 ---
-sidebar_label: Cohere-Transcribe-03-2026
-description: Detailed information about cohere-transcribe-03-2026
-title: Cohere-Transcribe-03-2026
-slug: /platform/aihosting/models/cohere-transcribe-03-2026
+sidebar_label: Cohere-Transcribe-2.0
+description: Detailed information about cohere-transcribe-2.0
+title: Cohere-Transcribe-2.0
+slug: /platform/aihosting/models/cohere-transcribe-2-0
 ---
 
 import Tabs from "@theme/Tabs";
@@ -12,7 +12,7 @@ The [speech-to-text guide for Cohere Transcribe](../../examples/cohere-transcrib
 
 ## Description {#description}
 
-"cohere-transcribe-03-2026" is a speech recognition model by Cohere. Since December 8, 2026, it runs on Cohere Transcribe 2.0, which you can also request as `cohere-transcribe-2.0`, see [Cohere Transcribe 2.0](#cohere-transcribe-2-0). You send an audio file and get back the text, optionally with word timestamps, subtitles, or a separation by speaker. It serves the same `/v1/audio/transcriptions` endpoint as [Whisper-Large-V3-Turbo](/docs/v2/platform/aihosting/models/whisper-large-v3-turbo) and is a drop-in replacement for OpenAI-compatible code.
+"cohere-transcribe-2.0" is a speech recognition model by Cohere. You send an audio file and get back the text, optionally with word timestamps, subtitles, or a separation by speaker. It serves the same `/v1/audio/transcriptions` endpoint as [Whisper-Large-V3-Turbo](/docs/v2/platform/aihosting/models/whisper-large-v3-turbo) and is a drop-in replacement for OpenAI-compatible code.
 
 This model is in the [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). Its behavior and feature set can still change, so we recommend Stable or LTS models for production use.
 
@@ -38,19 +38,19 @@ The following limitations apply:
 - Translation into another language is not supported
 - Word timestamps are not available for `el`, `ar`, `ko`, `ja`, `vi`, and `zh`
 
-### Cohere Transcribe 2.0 {#cohere-transcribe-2-0}
+### Replaces cohere-transcribe-03-2026 {#replaces-cohere-transcribe-03-2026}
 
-Since December 8, 2026, `cohere-transcribe-03-2026` runs on Cohere Transcribe 2.0, the successor model by Cohere. You don't need to change anything: `cohere-transcribe-03-2026` stays the model name, and the price, the parameters, the response formats, and the limits stay the same.
-
-You can also send `cohere-transcribe-2.0` as the model. Both names reach the same model and return the same results.
+cohere-transcribe-2.0 replaced cohere-transcribe-03-2026 on December 8, 2026. cohere-transcribe-03-2026 no longer runs. Requests that still name `cohere-transcribe-03-2026` as the model go to cohere-transcribe-2.0, so existing integrations keep working without a change. The price, the parameters, the response formats, and the limits stay the same.
 
 What changes for you:
 
 - **Fewer errors in all 14 languages.** Averaged over all 14 languages, the error rate fell from 6.33% to 3.84%, and it fell in every single language, see [Accuracy](#accuracy). On 23 real recordings such as news broadcasts, parliamentary debates, meetings, and talks, it fell from 20.84% to 13.93%.
-- **Capitalization and punctuation in every transcript.** The previous version returned about one in ten short German recordings in lowercase and without punctuation. Cohere Transcribe 2.0 capitalizes and punctuates every transcript. If you compare transcripts as plain strings, expect differences in these places.
+- **Capitalization and punctuation in every transcript.** cohere-transcribe-03-2026 returned about one in ten short German recordings in lowercase and without punctuation. cohere-transcribe-2.0 capitalizes and punctuates every transcript. If you compare transcripts as plain strings, expect differences in these places.
 - **Numbers are written as digits more often.**
-- **Quiet recordings no longer come back empty.** With `verbose_json`, word timestamps, `srt`, or `vtt`, the previous version returned an empty transcript for some very quiet recordings, while `json` worked. This is fixed for all response formats.
+- **Quiet recordings no longer come back empty.** With `verbose_json`, word timestamps, `srt`, or `vtt`, cohere-transcribe-03-2026 returned an empty transcript for some very quiet recordings, while `json` worked. This is fixed for all response formats.
 - **Filler words stay out, as before.** Sounds such as "uh" or "ähm" are left out of the transcript.
+
+Switch `model` to `cohere-transcribe-2.0` when you next touch your integration. The old name may go away later.
 
 ## One language per request {#one-language}
 
@@ -66,30 +66,30 @@ The model is billed per second of audio at the same rate as [Whisper-Large-V3-Tu
 
 Word error rate measured on our hardware, lower is better:
 
-| Language | Cohere Transcribe 2.0 | previous version | whisper-large-v3-turbo | Test set                                  |
-| -------- | --------------------- | ---------------- | ---------------------- | ----------------------------------------- |
-| German   | 2.06%                 | 3.40%            | 4.91%                  | 1010 clips from Common Voice, MLS, FLEURS |
-| English  | 3.18%                 | 3.77%            | 4.28%                  | 462 clips from LibriSpeech, FLEURS        |
+| Language | cohere-transcribe-2.0 | cohere-transcribe-03-2026 | whisper-large-v3-turbo | Test set                                  |
+| -------- | --------------------- | ------------------------- | ---------------------- | ----------------------------------------- |
+| German   | 2.06%                 | 3.40%                     | 4.91%                  | 1010 clips from Common Voice, MLS, FLEURS |
+| English  | 3.18%                 | 3.77%                     | 4.28%                  | 462 clips from LibriSpeech, FLEURS        |
 
 Error rate per language on the [FLEURS](https://huggingface.co/datasets/google/fleurs) test set, 60 clips per language. For Japanese, Korean, and Chinese the table shows the character error rate, because these languages don't separate words with spaces:
 
-| Language          | Cohere Transcribe 2.0 | previous version |
-| ----------------- | --------------------- | ---------------- |
-| Arabic (`ar`)     | 8.62%                 | 11.92%           |
-| German (`de`)     | 2.95%                 | 4.39%            |
-| Greek (`el`)      | 4.46%                 | 8.66%            |
-| English (`en`)    | 3.38%                 | 5.58%            |
-| Spanish (`es`)    | 2.22%                 | 3.40%            |
-| French (`fr`)     | 2.96%                 | 5.30%            |
-| Italian (`it`)    | 1.26%                 | 2.71%            |
-| Japanese (`ja`)   | 3.24%                 | 3.74%            |
-| Korean (`ko`)     | 3.22%                 | 6.47%            |
-| Dutch (`nl`)      | 4.78%                 | 7.31%            |
-| Polish (`pl`)     | 3.00%                 | 5.90%            |
-| Portuguese (`pt`) | 2.63%                 | 4.64%            |
-| Vietnamese (`vi`) | 4.02%                 | 6.77%            |
-| Chinese (`zh`)    | 7.09%                 | 11.81%           |
-| **Mean**          | **3.84%**             | **6.33%**        |
+| Language          | cohere-transcribe-2.0 | cohere-transcribe-03-2026 |
+| ----------------- | --------------------- | ------------------------- |
+| Arabic (`ar`)     | 8.62%                 | 11.92%                    |
+| German (`de`)     | 2.95%                 | 4.39%                     |
+| Greek (`el`)      | 4.46%                 | 8.66%                     |
+| English (`en`)    | 3.38%                 | 5.58%                     |
+| Spanish (`es`)    | 2.22%                 | 3.40%                     |
+| French (`fr`)     | 2.96%                 | 5.30%                     |
+| Italian (`it`)    | 1.26%                 | 2.71%                     |
+| Japanese (`ja`)   | 3.24%                 | 3.74%                     |
+| Korean (`ko`)     | 3.22%                 | 6.47%                     |
+| Dutch (`nl`)      | 4.78%                 | 7.31%                     |
+| Polish (`pl`)     | 3.00%                 | 5.90%                     |
+| Portuguese (`pt`) | 2.63%                 | 4.64%                     |
+| Vietnamese (`vi`) | 4.02%                 | 6.77%                     |
+| Chinese (`zh`)    | 7.09%                 | 11.81%                    |
+| **Mean**          | **3.84%**             | **6.33%**                 |
 
 Before scoring, we lowercase both the transcript and the reference and remove punctuation, so the numbers count words, not formatting.
 
@@ -153,7 +153,7 @@ client = OpenAI(
 
 with open("meeting.mp3", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-03-2026",
+        model="cohere-transcribe-2.0",
         file=f,
         language="de",
     )
@@ -174,7 +174,7 @@ const client = new OpenAI({
 });
 
 const result = await client.audio.transcriptions.create({
-  model: "cohere-transcribe-03-2026",
+  model: "cohere-transcribe-2.0",
   file: createReadStream("meeting.mp3"),
   language: "de",
 });
@@ -196,7 +196,7 @@ curl_setopt_array($ch, [
         "Authorization: Bearer sk-your-api-key-here",
     ],
     CURLOPT_POSTFIELDS => [
-        "model" => "cohere-transcribe-03-2026",
+        "model" => "cohere-transcribe-2.0",
         "file" => new CURLFile("meeting.mp3"),
         "language" => "de",
     ],

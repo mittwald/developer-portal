@@ -121,6 +121,11 @@ const config: Config = {
             from: "/docs/v2/platform/aihosting/models/kolibri-1",
             to: "/docs/v2/platform/aihosting/models/kolibri-1-1",
           },
+          // cohere-transcribe-03-2026 was replaced by cohere-transcribe-2.0
+          {
+            from: "/docs/v2/platform/aihosting/models/cohere-transcribe-03-2026",
+            to: "/docs/v2/platform/aihosting/models/cohere-transcribe-2-0",
+          },
         ],
         createRedirects(path) {
           let newPath = path;
