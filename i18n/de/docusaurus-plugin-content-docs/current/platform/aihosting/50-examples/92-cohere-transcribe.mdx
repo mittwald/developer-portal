@@ -1,10 +1,12 @@
 ---
 sidebar_label: Spracherkennung mit Cohere Transcribe
-description: Audio mit Sprechertrennung, Wort-Zeitstempeln und Untertiteln über die OpenAI-kompatible API mit cohere-transcribe-2.0 transkribieren
+description: Audio mit Sprechertrennung, Wort-Zeitstempeln und Untertiteln über die OpenAI-kompatible API mit cohere-transcribe-03-2026 transkribieren
 title: Spracherkennung mit Cohere Transcribe
 ---
 
-`cohere-transcribe-2.0` erreichst du über dieselbe Route `/v1/audio/transcriptions` wie die OpenAI-Transkriptions-API. Code, der für OpenAI geschrieben wurde, funktioniert, wenn du `base_url` änderst. Über die reine Transkription hinaus trennt das Modell Sprecher, liefert Wort-Zeitstempel und schreibt Untertitel. Sprachen, Eingabeformate, Limits und die vollständigen Antworten stehen auf der [Modellseite zu Cohere Transcribe](/docs/v2/platform/aihosting/models/cohere-transcribe-2-0).
+`cohere-transcribe-03-2026` erreichst du über dieselbe Route `/v1/audio/transcriptions` wie die OpenAI-Transkriptions-API. Code, der für OpenAI geschrieben wurde, funktioniert, wenn du `base_url` änderst. Über die reine Transkription hinaus trennt das Modell Sprecher, liefert Wort-Zeitstempel und schreibt Untertitel. Sprachen, Eingabeformate, Limits und die vollständigen Antworten stehen auf der [Modellseite zu Cohere Transcribe](/docs/v2/platform/aihosting/models/cohere-transcribe-03-2026).
+
+Die Beispiele verwenden `cohere-transcribe-03-2026`. Seit dem 8. Dezember 2026 läuft hinter diesem Namen Cohere Transcribe 2.0, das auch als `cohere-transcribe-2.0` erreichbar ist. Beide Namen liefern dieselben Ergebnisse, siehe [Cohere Transcribe 2.0](/docs/v2/platform/aihosting/models/cohere-transcribe-03-2026#cohere-transcribe-2-0).
 
 Für die reine Transkription mit `whisper-large-v3-turbo` siehe [Spracherkennung mit Whisper](/docs/v2/platform/aihosting/examples/whisper/).
 
@@ -28,7 +30,7 @@ client = OpenAI(
 
 with open("meeting.mp3", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-2.0",
+        model="cohere-transcribe-03-2026",
         file=f,
         language="de",
     )
@@ -36,7 +38,7 @@ with open("meeting.mp3", "rb") as f:
 print(result.text)
 ```
 
-Ohne `language` erkennt das Modell die Sprache selbst. Setz den Parameter, wenn du die Sprache kennst: Bei sehr kurzen oder ungewöhnlichen Aufnahmen kann die Erkennung auf Deutsch zurückfallen. Eine Aufnahme muss bei einer Sprache bleiben, siehe [Eine Sprache pro Anfrage](/docs/v2/platform/aihosting/models/cohere-transcribe-2-0#eine-sprache).
+Ohne `language` erkennt das Modell die Sprache selbst. Setz den Parameter, wenn du die Sprache kennst: Bei sehr kurzen oder ungewöhnlichen Aufnahmen kann die Erkennung auf Deutsch zurückfallen. Eine Aufnahme muss bei einer Sprache bleiben, siehe [Eine Sprache pro Anfrage](/docs/v2/platform/aihosting/models/cohere-transcribe-03-2026#eine-sprache).
 
 Die folgenden Beispiele verwenden `client` aus diesem Block weiter.
 
@@ -47,7 +49,7 @@ Die folgenden Beispiele verwenden `client` aus diesem Block weiter.
 ```python
 with open("interview.mp3", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-2.0",
+        model="cohere-transcribe-03-2026",
         file=f,
         language="de",
         response_format="diarized_json",
@@ -67,7 +69,7 @@ Wie viele Personen sprechen, schätzt das Modell selbst. Kennst du die Zahl, gib
 ```python
 with open("interview.mp3", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-2.0",
+        model="cohere-transcribe-03-2026",
         file=f,
         language="de",
         response_format="diarized_json",
@@ -110,7 +112,7 @@ Fordere `timestamp_granularities=["word"]` zusammen mit `response_format="verbos
 ```python
 with open("ansage.wav", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-2.0",
+        model="cohere-transcribe-03-2026",
         file=f,
         language="de",
         response_format="verbose_json",
@@ -137,7 +139,7 @@ Dasselbe Argument funktioniert mit `response_format="diarized_json"`, wenn du Sp
 ```python
 with open("video.mp4", "rb") as f:
     subtitles = client.audio.transcriptions.create(
-        model="cohere-transcribe-2.0",
+        model="cohere-transcribe-03-2026",
         file=f,
         language="de",
         response_format="srt",
@@ -154,7 +156,7 @@ Für Untertitel mit Sprecherkennung ergänze `diarize`:
 ```python
 with open("video.mp4", "rb") as f:
     subtitles = client.audio.transcriptions.create(
-        model="cohere-transcribe-2.0",
+        model="cohere-transcribe-03-2026",
         file=f,
         language="de",
         response_format="vtt",
@@ -178,7 +180,7 @@ Gib Namen, Produktnamen oder Fachbegriffe, die in der Aufnahme vorkommen, als `p
 ```python
 with open("standup.mp3", "rb") as f:
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-2.0",
+        model="cohere-transcribe-03-2026",
         file=f,
         language="de",
         prompt="mStudio, Kubernetes, Container, Deployment",
@@ -210,7 +212,7 @@ def seite():
 @app.post("/api/transcribe")
 def transkribieren(file: UploadFile):
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-2.0",
+        model="cohere-transcribe-03-2026",
         file=(file.filename, file.file.read(), file.content_type),
         language="de",
     )
@@ -258,7 +260,7 @@ Setz bei Push-to-Talk `language`. Ein Clip mit wenigen Wörtern ist zu kurz für
 
 ## Fast live transkribieren {#fast-live}
 
-`cohere-transcribe-2.0` transkribiert kein Audio, das noch aufgenommen wird, und für das Modell gibt es keinen Endpunkt `/v1/realtime`. Für Live-Untertitel oder fortlaufendes Diktat schneidest du das Mikrofonsignal bei dir an Sprechpausen und schickst jeden Satz als eigene Anfrage. Ein Satz braucht nur einen Bruchteil einer Sekunde zum Transkribieren, der Text erscheint also kurz nach jeder Pause.
+`cohere-transcribe-03-2026` transkribiert kein Audio, das noch aufgenommen wird, und für das Modell gibt es keinen Endpunkt `/v1/realtime`. Für Live-Untertitel oder fortlaufendes Diktat schneidest du das Mikrofonsignal bei dir an Sprechpausen und schickst jeden Satz als eigene Anfrage. Ein Satz braucht nur einen Bruchteil einer Sekunde zum Transkribieren, der Text erscheint also kurz nach jeder Pause.
 
 Das folgende Beispiel erkennt Pausen an der Lautstärke, ohne zusätzliches Modell. Wer flüssig spricht, macht selten lange Pausen. Deshalb beendet schon eine Pause von 300 ms einen Satz, sobald er mindestens 3 Sekunden lang ist, und nach 15 Sekunden schneidet das Beispiel in jedem Fall. In unseren Tests mit einer Interviewaufnahme stand ein Wort im Mittel rund 5 Sekunden nach dem Sprechen da, höchstens nach rund 15 Sekunden. Für Diktat und Notizen reicht das, für Live-Untertitel oder Sprachassistenten, die innerhalb einer Sekunde reagieren müssen, ist es zu langsam. Es braucht `numpy` und `sounddevice`:
 
@@ -318,7 +320,7 @@ for satz in saetze(mikrofon()):
     if len(satz) < RATE // 2:   # Klicks und Husten unter 0,5 s überspringen
         continue
     result = client.audio.transcriptions.create(
-        model="cohere-transcribe-2.0",
+        model="cohere-transcribe-03-2026",
         file=("satz.wav", als_wav(satz)),
         language="de",
     )
@@ -347,7 +349,7 @@ import openai
 try:
     with open("meeting.mp3", "rb") as f:
         result = client.audio.transcriptions.create(
-            model="cohere-transcribe-2.0",
+            model="cohere-transcribe-03-2026",
             file=f,
             language="de",
         )
@@ -366,7 +368,7 @@ Streaming wird nicht unterstützt: `stream=True` antwortet mit HTTP 400. Schick 
 
 Code, der für `whisper-large-v3-turbo` geschrieben wurde, funktioniert weiter, wenn du den Modellnamen änderst. Das sind die Unterschiede:
 
-|                     | whisper-large-v3-turbo | cohere-transcribe-2.0                                         |
+|                     | whisper-large-v3-turbo | cohere-transcribe-03-2026                                     |
 | ------------------- | ---------------------- | ------------------------------------------------------------- |
 | Sprachen            | über 99                | 14                                                            |
 | Ohne `language`     | nimmt Deutsch an       | erkennt die Sprache                                           |
