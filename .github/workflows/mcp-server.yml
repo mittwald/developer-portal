@@ -1,0 +1,104 @@
+name: MCP server
+
+# Builds the search index of the MCP server (mcp/) from the content of this
+# repository and deploys the server as its own container service. It is served
+# at developer.mittwald.de/mcp through a path mapping of the domain, which is
+# configured manually (see mcp/README.md).
+
+on:
+  push:
+    branches:
+      - master
+    paths: &paths
+      - "docs/**"
+      - "static/specs/**"
+      - "generator/**"
+      - "mcp/**"
+      - "src/openapi/**"
+      - "package-lock.json"
+      - ".github/workflows/mcp-server.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mcp/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Install MCP server dependencies
+        run: npm ci
+        working-directory: mcp
+      - name: Type-check MCP server
+        run: npm run typecheck
+        working-directory: mcp
+      - name: Test MCP server
+        run: npm test
+        working-directory: mcp
+      - name: Collect index content (without embeddings)
+        run: npm run generate:mcp-index -- --dry-run
+
+  deploy:
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    concurrency:
+      group: "deploy-mcp"
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://developer.mittwald.de/mcp
+    env:
+      # Optional; the defaults use Qwen3-Embedding-8B on mittwald AI hosting
+      EMBEDDINGS_BASE_URL: ${{ vars.EMBEDDINGS_BASE_URL }}
+      EMBEDDINGS_MODEL: ${{ vars.EMBEDDINGS_MODEL }}
+      EMBEDDINGS_DIMENSIONS: ${{ vars.EMBEDDINGS_DIMENSIONS }}
+      EMBEDDINGS_QUERY_TEMPLATE: ${{ vars.EMBEDDINGS_QUERY_TEMPLATE }}
+      EMBEDDINGS_API_KEY: ${{ secrets.EMBEDDINGS_API_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      # Embeddings of unchanged content are reused; the cache is only valid for
+      # the model and dimensions it was created with, which the generator checks
+      - name: Restore embedding cache
+        uses: actions/cache@v6
+        with:
+          path: mcp/.cache
+          key: mcp-embeddings-${{ github.run_id }}
+          restore-keys: |
+            mcp-embeddings-
+      - name: Build search index
+        run: npm run generate:mcp-index
+      - name: Deploy to mittwald container hosting
+        uses: mittwald/zerodeploy-action@v2
+        with:
+          mittwald-api-token: ${{ secrets.MITTWALD_API_TOKEN }}
+          mittwald-project-id: ${{ vars.MITTWALD_PROJECT_ID }}
+          repo-subpath: mcp
+          service-name: developer-portal-mcp
+          image-tag: ${{ github.sha }}
+          # developer.mittwald.de/mcp is mapped to the service manually; do not
+          # let the deployment create or change any domain
+          no-domain: true
+          # Values are taken from the environment of this job
+          env: |
+            EMBEDDINGS_API_KEY
+            EMBEDDINGS_BASE_URL
