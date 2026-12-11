@@ -7,12 +7,7 @@ import {
 } from "@docusaurus/plugin-content-docs/lib/numberPrefix";
 import type { DocSectionEntry } from "../../../mcp/src/searchIndex";
 import type { Chunk } from "./chunk";
-import {
-  mdxToMarkdown,
-  parseFrontMatter,
-  splitLongText,
-  splitSections,
-} from "./markdown";
+import { parseFile, splitSections } from "./markdown";
 
 const DOCS_DIR = "docs";
 const DOCS_BASE_URL = "https://developer.mittwald.de/docs/v2";
@@ -68,25 +63,46 @@ function docURL(file: string, frontMatterSlug?: string, id?: string): string {
   return DOCS_BASE_URL + slug.replace(/\/?$/, "/");
 }
 
+/**
+ * Joins blocks into parts of at most `maxChars` characters; a single block
+ * longer than that is cut.
+ */
+function joinBlocks(blocks: string[], maxChars: number): string[] {
+  const parts: string[] = [];
+  let current = "";
+  for (const block of blocks) {
+    if (current && current.length + block.length + 2 > maxChars) {
+      parts.push(current);
+      current = "";
+    }
+    current = current ? `${current}\n\n${block}` : block;
+    while (current.length > maxChars) {
+      parts.push(current.slice(0, maxChars));
+      current = current.slice(maxChars);
+    }
+  }
+  if (current) {
+    parts.push(current);
+  }
+  return parts;
+}
+
 /** Collects the sections of the English documentation */
 export function collectDocSections(): Chunk[] {
   const chunks: Chunk[] = [];
 
   for (const file of listDocFiles(DOCS_DIR)) {
-    const { frontMatter, body } = parseFrontMatter(
-      fs.readFileSync(file, "utf-8"),
-    );
+    const { frontMatter, tree } = parseFile(file);
     if (frontMatter.draft || frontMatter.unlisted) {
       continue;
     }
 
     const pageURL = docURL(file, frontMatter.slug, frontMatter.id);
-    const markdown = mdxToMarkdown(body, file);
-    const { title: contentTitle, sections } = splitSections(markdown);
+    const { title: contentTitle, sections } = splitSections(tree);
     const title =
       frontMatter.title ??
       contentTitle ??
-      (frontMatter.sidebar_label as string | undefined) ??
+      frontMatter.sidebar_label ??
       path.basename(file).replace(/\.mdx?$/, "");
 
     for (const section of sections) {
@@ -100,7 +116,7 @@ export function collectDocSections(): Chunk[] {
           ? `${frontMatter.description}\n\n`
           : "";
 
-      for (const content of splitLongText(section.body, MAX_CHUNK_CHARS)) {
+      for (const content of joinBlocks(section.blocks, MAX_CHUNK_CHARS)) {
         if (content.replace(/\s/g, "").length < MIN_CHUNK_CHARS) {
           continue;
         }

@@ -1,190 +1,92 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as yaml from "yaml";
-import { createSlugger, parseMarkdownHeadingId } from "@docusaurus/utils";
+import type { Heading, PhrasingContent, Root, RootContent } from "mdast";
+import type { MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx-jsx";
+import { toString } from "mdast-util-to-string";
+import remarkComment from "@slorber/remark-comment";
+import remarkFrontmatter from "remark-frontmatter";
+import remarkMdx from "remark-mdx";
+import remarkParse from "remark-parse";
+import remarkStringify from "remark-stringify";
+import { unified } from "unified";
+import { visit } from "unist-util-visit";
+import {
+  createSlugger,
+  escapeMarkdownHeadingIds,
+  parseMarkdownHeadingId,
+} from "@docusaurus/utils";
 
-interface Segment {
-  text: string;
-  code: boolean;
-}
+// The syntax Docusaurus parses docs with: MDX, front matter, and (for MDX 1
+// compatibility) HTML comments and {#id} heading IDs, see preprocessFile()
+const parser = unified()
+  .use(remarkParse)
+  .use(remarkMdx)
+  .use(remarkFrontmatter)
+  .use(remarkComment);
 
-const FENCE = /^\s*(`{3,}|~{3,})/;
-
-/** Splits Markdown into fenced code blocks and everything else */
-export function splitCodeFences(source: string): Segment[] {
-  const segments: Segment[] = [];
-  let current: string[] = [];
-  let fence: string | undefined;
-
-  const flush = (code: boolean) => {
-    if (current.length > 0) {
-      segments.push({ text: current.join("\n"), code });
-      current = [];
-    }
-  };
-
-  for (const line of source.split("\n")) {
-    const match = FENCE.exec(line);
-    if (!fence && match) {
-      flush(false);
-      fence = match[1];
-      current.push(line);
-    } else if (
-      fence &&
-      match &&
-      match[1][0] === fence[0] &&
-      match[1].length >= fence.length &&
-      line.trim() === match[1]
-    ) {
-      current.push(line);
-      flush(true);
-      fence = undefined;
-    } else {
-      current.push(line);
-    }
-  }
-  flush(fence !== undefined);
-
-  return segments;
-}
+// Plain Markdown: all MDX nodes are resolved before stringifying
+const stringifier = unified().use(remarkStringify, { bullet: "-" });
 
 export interface FrontMatter {
   title?: string;
   description?: string;
   slug?: string;
   id?: string;
+  sidebar_label?: string;
   draft?: boolean;
   unlisted?: boolean;
-  [key: string]: unknown;
-}
-
-export function parseFrontMatter(source: string): {
-  frontMatter: FrontMatter;
-  body: string;
-} {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(source);
-  if (!match) {
-    return { frontMatter: {}, body: source };
-  }
-  return {
-    frontMatter: (yaml.parse(match[1]) ?? {}) as FrontMatter,
-    body: source.slice(match[0].length),
-  };
-}
-
-const IMPORT = /^import\s+([\s\S]*?)\s+from\s+["']([^"']+)["'];?[ \t]*$/gm;
-// Attribute values may contain < and >, e.g. label="< Node.js 20.6"
-const JSX_TAG =
-  /<(\/?)([A-Z][\w.]*)((?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^<>"'{}])*?)(\/?)>/g;
-
-function attribute(attributes: string, name: string): string | undefined {
-  const match = new RegExp(
-    `\\b${name}=(?:"([^"]*)"|'([^']*)'|\\{["'\`]([^"'\`]*)["'\`]\\})`,
-  ).exec(attributes);
-  return match ? (match[1] ?? match[2] ?? match[3]) : undefined;
-}
-
-/** Text that replaces a component of the site in the indexed content */
-function renderComponent(
-  name: string,
-  closing: boolean,
-  attributes: string,
-): string {
-  if (closing) {
-    return "";
-  }
-
-  switch (name) {
-    case "OperationLink":
-    case "OperationHint":
-    case "OperationExample": {
-      const operation = attribute(attributes, "operation");
-      return operation ? `\`${operation}\`` : "";
-    }
-    case "TerraformResourceHint": {
-      const resource = attribute(attributes, "resource");
-      return resource ? `Terraform resource \`mittwald_${resource}\`` : "";
-    }
-    case "TabItem": {
-      const label =
-        attribute(attributes, "label") ?? attribute(attributes, "value");
-      return label ? `\n**${label}:**\n` : "";
-    }
-    default:
-      return "";
-  }
-}
-
-function resolveImportPath(importPath: string, fromFile: string): string {
-  if (importPath.startsWith("@site/")) {
-    return importPath.slice("@site/".length);
-  }
-  return path.join(path.dirname(fromFile), importPath);
 }
 
 /**
- * Turns MDX into plain Markdown for indexing: removes imports, exports and
- * comments, inlines imported Markdown partials, and replaces the components
- * imported on the page with their textual meaning (or nothing). Code blocks
- * are left untouched, and so is everything that merely looks like a tag, such
- * as `<CONTAINER-ID>` placeholders.
+ * Parses a Markdown or MDX file into a plain Markdown tree: imported Markdown
+ * partials are inlined, and the site's components are replaced with their
+ * textual meaning (see renderElement) or with their children.
  */
-export function mdxToMarkdown(source: string, file: string, depth = 0): string {
-  const components = new Set<string>();
-  const partials = new Map<string, string>();
+export function parseFile(file: string): {
+  frontMatter: FrontMatter;
+  tree: Root;
+} {
+  const tree = parser.parse(
+    escapeMarkdownHeadingIds(fs.readFileSync(file, "utf-8")),
+  );
 
-  for (const segment of splitCodeFences(source)) {
-    if (segment.code) {
-      continue;
-    }
-    for (const [, clause, importPath] of segment.text.matchAll(IMPORT)) {
-      const names = clause.replace(/[{}]/g, " ").split(/[\s,]+/);
-      for (const name of names.filter((n) => /^[A-Z]/.test(n))) {
-        components.add(name);
-        if (/\.mdx?$/.test(importPath) && clause.trim() === name) {
-          partials.set(name, resolveImportPath(importPath, file));
-        }
-      }
-    }
+  let frontMatter: FrontMatter = {};
+  if (tree.children[0]?.type === "yaml") {
+    frontMatter = (yaml.parse(tree.children[0].value) ?? {}) as FrontMatter;
+    tree.children.shift();
   }
 
-  return splitCodeFences(source)
-    .map((segment) => {
-      if (segment.code) {
-        return segment.text;
-      }
-      return segment.text
-        .replace(IMPORT, "")
-        .replace(/^export\s.*$/gm, "")
-        .replace(/<!--[\s\S]*?-->/g, "")
-        .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
-        .replace(
-          JSX_TAG,
-          (tag, closing: string, name: string, attributes: string) => {
-            const root = name.split(".")[0];
-            if (!components.has(root)) {
-              return tag;
-            }
-            const partial = partials.get(name);
-            if (partial && depth < 3) {
-              const partialSource = fs.readFileSync(partial, "utf-8");
-              return (
-                "\n" +
-                mdxToMarkdown(
-                  parseFrontMatter(partialSource).body,
-                  partial,
-                  depth + 1,
-                ) +
-                "\n"
-              );
-            }
-            return renderComponent(name, closing === "/", attributes);
-          },
-        );
-    })
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  resolveMdx(tree, file);
+  return { frontMatter, tree };
+}
+
+export function stringify(node: RootContent): string {
+  return stringifier.stringify({ type: "root", children: [node] }).trim();
+}
+
+/**
+ * Text and anchor of every heading, as Docusaurus derives them: the explicit
+ * {#id}, or the slug of the text, deduplicated within the page. Explicit IDs
+ * are removed from the headings.
+ */
+export function headingAnchors(
+  tree: Root,
+): Map<Heading, { text: string; anchor: string }> {
+  const slugger = createSlugger();
+  const anchors = new Map<Heading, { text: string; anchor: string }>();
+
+  visit(tree, "heading", (heading) => {
+    const { text, id } = parseMarkdownHeadingId(toString(heading));
+    anchors.set(heading, { text, anchor: id ?? slugger.slug(text) });
+
+    const last = heading.children.at(-1);
+    if (id && last?.type === "text") {
+      last.value = last.value.replace(/\s*\{#[^}]*\}\s*$/, "");
+    }
+  });
+
+  return anchors;
 }
 
 export interface Section {
@@ -192,107 +94,190 @@ export interface Section {
   headings: string[];
   /** Anchor of the section's heading; undefined for the intro */
   anchor?: string;
-  body: string;
-}
-
-/** Plain text of a heading, as Docusaurus derives its anchor from it */
-function headingText(markdown: string): string {
-  return markdown
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
-    .replace(/\*\*?|`/g, "")
-    .trim();
+  /** Top-level blocks (paragraphs, lists, code blocks, ...) as Markdown */
+  blocks: string[];
 }
 
 /**
- * Splits a Markdown document into its intro and its H2 and H3 sections; deeper
+ * Splits a document into its intro and its H2 and H3 sections; deeper
  * headings remain part of their section. Also returns the H1, if any.
  */
-export function splitSections(markdown: string): {
+export function splitSections(tree: Root): {
   title?: string;
   sections: Section[];
 } {
-  const slugger = createSlugger();
+  const anchors = headingAnchors(tree);
   const sections: Section[] = [];
   let title: string | undefined;
   let h2: string | undefined;
-  let current: Section = { headings: [], body: "" };
-  const lines: string[] = [];
+  let current: Section = { headings: [], blocks: [] };
 
-  const flush = () => {
-    current.body = lines.join("\n").trim();
-    sections.push(current);
-    lines.length = 0;
-  };
-
-  for (const segment of splitCodeFences(markdown)) {
-    if (segment.code) {
-      lines.push(segment.text);
-      continue;
-    }
-
-    for (const line of segment.text.split("\n")) {
-      const match = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
-      if (!match) {
-        lines.push(line);
+  for (const node of tree.children) {
+    if (node.type === "heading" && node.depth <= 3) {
+      const { text, anchor } = anchors.get(node)!;
+      if (node.depth === 1) {
+        title ??= text;
         continue;
       }
 
-      const level = match[1].length;
-      const { text, id } = parseMarkdownHeadingId(match[2]);
-      const plain = headingText(text);
-      const anchor = id ?? slugger.slug(plain);
-
-      if (level === 1) {
-        title ??= plain;
-      } else if (level === 2 || level === 3) {
-        flush();
-        if (level === 2) {
-          h2 = plain;
-        }
-        current = {
-          headings: level === 2 || !h2 ? [plain] : [h2, plain],
-          anchor,
-          body: "",
-        };
-      } else {
-        lines.push(line);
+      sections.push(current);
+      if (node.depth === 2) {
+        h2 = text;
       }
+      current = {
+        headings: node.depth === 2 || !h2 ? [text] : [h2, text],
+        anchor,
+        blocks: [],
+      };
+      continue;
+    }
+
+    const markdown = stringify(node);
+    if (markdown) {
+      current.blocks.push(markdown);
     }
   }
-  flush();
+  sections.push(current);
 
   return { title, sections };
 }
 
-/**
- * Splits text at paragraph boundaries (outside of code blocks) into parts of
- * at most `maxChars` characters; a single paragraph longer than that is cut.
- */
-export function splitLongText(text: string, maxChars: number): string[] {
-  if (text.length <= maxChars) {
-    return [text];
-  }
+function resolveImportPath(importPath: string, fromFile: string): string {
+  return importPath.startsWith("@site/")
+    ? importPath.slice("@site/".length)
+    : path.join(path.dirname(fromFile), importPath);
+}
 
-  const paragraphs = splitCodeFences(text).flatMap((segment) =>
-    segment.code ? [segment.text] : segment.text.split(/\n{2,}/),
+/** Markdown partials imported by the file, by the name they are imported as */
+function importedPartials(tree: Root, file: string): Map<string, string> {
+  const partials = new Map<string, string>();
+  const statements = tree.children.flatMap((node) =>
+    node.type === "mdxjsEsm" ? (node.data?.estree?.body ?? []) : [],
   );
+  for (const statement of statements) {
+    if (statement.type !== "ImportDeclaration") {
+      continue;
+    }
+    const source = String(statement.source.value);
+    const specifier = statement.specifiers.find(
+      (s) => s.type === "ImportDefaultSpecifier",
+    );
+    if (specifier && /\.mdx?$/.test(source)) {
+      partials.set(specifier.local.name, resolveImportPath(source, file));
+    }
+  }
+  return partials;
+}
 
-  const parts: string[] = [];
-  let current = "";
-  for (const paragraph of paragraphs) {
-    if (current && current.length + paragraph.length + 2 > maxChars) {
-      parts.push(current);
-      current = "";
-    }
-    current = current ? `${current}\n\n${paragraph}` : paragraph;
-    while (current.length > maxChars) {
-      parts.push(current.slice(0, maxChars));
-      current = current.slice(maxChars);
-    }
+/** Value of a string attribute, or the source of an expression attribute */
+function attribute(
+  element: MdxJsxFlowElement | MdxJsxTextElement,
+  name: string,
+): string | undefined {
+  const value = element.attributes.find(
+    (attr) => attr.type === "mdxJsxAttribute" && attr.name === name,
+  )?.value;
+  return typeof value === "string" ? value : value?.value.trim();
+}
+
+/** What replaces a JSX element in the indexed content */
+function renderElement(
+  element: MdxJsxFlowElement | MdxJsxTextElement,
+  partials: Map<string, string>,
+): RootContent[] {
+  const children = element.children as RootContent[];
+  // Phrasing content must be wrapped in a paragraph where a block is expected
+  const inline = (...nodes: PhrasingContent[]): RootContent[] =>
+    element.type === "mdxJsxFlowElement"
+      ? [{ type: "paragraph", children: nodes }]
+      : nodes;
+
+  const partial = element.name ? partials.get(element.name) : undefined;
+  if (partial) {
+    return parseFile(partial).tree.children;
   }
-  if (current.trim()) {
-    parts.push(current);
+
+  switch (element.name) {
+    case "OperationLink":
+    case "OperationHint":
+    case "OperationExample": {
+      // A single operation ID, or an array of them, e.g. {["a", "b"]}
+      const operation = attribute(element, "operation") ?? "";
+      const quoted = [...operation.matchAll(/["'`]([^"'`]+)["'`]/g)];
+      const ids = quoted.length ? quoted.map((m) => m[1]) : [operation];
+      return [
+        ...children,
+        ...inline(
+          ...ids
+            .filter(Boolean)
+            .flatMap((id, i): PhrasingContent[] => [
+              ...(i ? [{ type: "text" as const, value: ", " }] : []),
+              { type: "inlineCode", value: id },
+            ]),
+        ),
+      ];
+    }
+    case "TerraformResourceHint": {
+      const resource = attribute(element, "resource");
+      return resource
+        ? inline(
+            { type: "text", value: "Terraform resource " },
+            { type: "inlineCode", value: `mittwald_${resource}` },
+          )
+        : [];
+    }
+    case "SchemaWithExample": {
+      // The schema is an object literal; its source documents the fields
+      const schema = attribute(element, "schema");
+      return schema ? [{ type: "code", lang: "js", value: schema }] : [];
+    }
+    case "TabItem": {
+      const label = attribute(element, "label") ?? attribute(element, "value");
+      return label
+        ? [
+            ...inline({
+              type: "strong",
+              children: [{ type: "text", value: `${label}:` }],
+            }),
+            ...children,
+          ]
+        : children;
+    }
+    default:
+      // Other components and HTML elements: keep their content
+      return children;
   }
-  return parts;
+}
+
+/**
+ * Removes imports, exports and expressions (e.g. {/* comments *\/}), and
+ * replaces JSX elements, see renderElement.
+ */
+function resolveMdx(tree: Root, file: string): void {
+  const partials = importedPartials(tree, file);
+
+  visit(tree, (node, index, parent) => {
+    if (!parent || index === undefined) {
+      return;
+    }
+
+    let replacement: RootContent[];
+    switch (node.type) {
+      case "mdxjsEsm":
+      case "mdxFlowExpression":
+      case "mdxTextExpression":
+        replacement = [];
+        break;
+      case "mdxJsxFlowElement":
+      case "mdxJsxTextElement":
+        replacement = renderElement(node, partials);
+        break;
+      default:
+        return;
+    }
+
+    (parent.children as RootContent[]).splice(index, 1, ...replacement);
+    // Continue with the replacement, which may contain elements itself
+    return index;
+  });
 }

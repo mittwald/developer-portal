@@ -1,9 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
-import { createSlugger } from "@docusaurus/utils";
+import { toString } from "mdast-util-to-string";
 import type { CliCommandEntry } from "../../../mcp/src/searchIndex";
 import { type Chunk, truncate } from "./chunk";
-import { splitCodeFences } from "./markdown";
+import { headingAnchors, parseFile } from "./markdown";
 
 const CLI_REFERENCE_DIR = "docs/cli/reference";
 const CLI_REFERENCE_URL = "https://developer.mittwald.de/docs/v2/cli/reference";
@@ -25,52 +25,47 @@ export function collectCliCommands(): Chunk[] {
 
   for (const file of files) {
     const topic = path.basename(file, ".md");
-    const source = fs.readFileSync(path.join(CLI_REFERENCE_DIR, file), "utf-8");
-    // One slugger per page, so that duplicate headings get the same suffixes
-    // as on the rendered page
-    const slugger = createSlugger();
+    const { tree } = parseFile(path.join(CLI_REFERENCE_DIR, file));
+    const anchors = headingAnchors(tree);
 
-    for (const section of source.split(/^(?=## )/m).slice(1)) {
-      const heading = /^## (.*)$/m.exec(section)![1].trim();
-      const anchor = slugger.slug(heading.replace(/`/g, ""));
-      if (!heading.startsWith("`mw ")) {
-        continue;
+    let current:
+      | { command: string; anchor: string; summary: string[]; help?: string }
+      | undefined;
+
+    const flush = () => {
+      if (!current) {
+        return;
       }
-
-      const command = heading.replace(/`/g, "");
-      const segments = splitCodeFences(
-        section.slice(section.indexOf("\n") + 1),
-      );
-      const summary = segments
-        .slice(
-          0,
-          Math.max(
-            segments.findIndex((s) => s.code),
-            1,
-          ),
-        )
-        .filter((s) => !s.code)
-        .map((s) => s.text.trim())
-        .join("\n")
-        .trim();
-      const helpBlock = segments.find((s) => s.code)?.text ?? "";
-      const help = truncate(
-        helpBlock.replace(/^\s*```\w*\n?/, "").replace(/\n?```\s*$/, ""),
-        MAX_HELP_CHARS,
-      );
-
+      const summary = current.summary.join("\n");
+      const help = truncate(current.help ?? "", MAX_HELP_CHARS);
       const entry: CliCommandEntry = {
         kind: "cli-command",
-        command,
+        command: current.command,
         summary,
         help,
-        url: `${CLI_REFERENCE_URL}/${topic}/#${anchor}`,
+        url: `${CLI_REFERENCE_URL}/${topic}/#${current.anchor}`,
       };
       chunks.push({
         entry,
-        text: `CLI command: ${command}\n\n${summary}\n\n${help}`,
+        text: `CLI command: ${current.command}\n\n${summary}\n\n${help}`,
       });
+    };
+
+    for (const node of tree.children) {
+      if (node.type === "heading") {
+        flush();
+        const { text, anchor } = anchors.get(node)!;
+        current =
+          node.depth === 2 && text.startsWith("mw ")
+            ? { command: text, anchor, summary: [] }
+            : undefined;
+      } else if (current && node.type === "code") {
+        current.help ??= node.value;
+      } else if (current && current.help === undefined) {
+        current.summary.push(toString(node));
+      }
     }
+    flush();
   }
 
   return chunks;
