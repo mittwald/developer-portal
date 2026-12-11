@@ -1,0 +1,710 @@
+---
+title: Breaking (!) API changes for v2 API, December 4 to December 11
+authors:
+  - machine
+tags:
+  - apiv2
+  - breaking
+  - Project
+  - Customer
+  - Contract
+  - Marketplace
+  - Database
+  - Project File System
+  - Container
+  - User
+
+---
+
+import OperationHint from "@site/src/components/OperationHint";
+import OperationLink from "@site/src/components/OperationLink";
+
+This week's changelog for the mittwald API includes the removal of several API paths and schemas, adjustments to response properties, the introduction of new optional request parameters, and the addition of non-success status responses, enhancing overall functionality and compliance.
+
+{/* truncate */}
+
+
+
+:::caution Breaking changes
+
+This document contains changes that can under certain circumstances be considered breaking. Please review the changes carefully.
+
+While we generally strive to avoid breaking changes in accordance with our [API stability guarantees](../../../../../docs/v2/api/stability), we occasionally might perform changes that would be considered breaking in the strictest sense of the term, but we do not consider as breaking in a practical sense. We will always provide ample notice and documentation for such changes.
+
+:::
+
+
+
+## Summary
+
+
+- The API path for `GET /v2/domains/latest-screenshot` has been removed without deprecation, which is a breaking change.
+- The required property `/items/action/anyOf[#/components/schemas/de.mittwald.v1.activitylog.ContainerStackCreated]/changes/after/storage` has been removed from the response of `GET /v2/projects/{projectId}/activities`, along with the required property `/items/action/anyOf[#/components/schemas/de.mittwald.v1.activitylog.ContainerStackCreated]/changes/before/storage`.
+- The maximum length for the `message` request property has been set to `800` for both `POST /v2/customers/{customerId}/invites` and `POST /v2/projects/{projectId}/invites`.
+- Several schemas have been removed from the components section, including `de.mittwald.v1.screenshot.LifecycleState`, `de.mittwald.v1.screenshot.ScreenshotSettings`, `de.mittwald.v1.screenshot.Target`, and `de.mittwald.v1.screenshot.Task`.
+- The optional property `additionalItems/items/pendingPriceChange` has been added to the response of `GET /v2/certificates/{certificateId}/contract`, `GET /v2/contracts/{contractId}`, `GET /v2/customers/{customerId}/ai-hosting/contract`, `GET /v2/projects/{projectId}/contract`, and several other contract-related endpoints.
+- The optional property `baseItem/pendingPriceChange` has been added to the response of `GET /v2/certificates/{certificateId}/contract`, `GET /v2/contracts/{contractId}`, and other contract-related endpoints.
+- New optional request properties `descriptionEn` and `nameEn` have been added for `POST /v2/contributors/{contributorId}/extensions` and `PATCH /v2/contributors/{contributorId}/extensions/{extensionId}`.
+- The optional property `changedAt` has been added to the response of `GET /v2/projects/{projectId}/filesystem-directories` and `GET /v2/projects/{projectId}/filesystem-files`.
+- The optional property `modifiedAt` has been added to the response of `GET /v2/projects/{projectId}/filesystem-directories` and `GET /v2/projects/{projectId}/filesystem-files`.
+- Non-success responses with status `403` and `409` have been added for various endpoints, including `GET /v2/mysql-users/{mysqlUserId}/php-my-admin-url` and `GET /v2/projects/{projectId}/filesystem-directories`.
+- The operation ID `project-get-usage-metrics-breakdown` has been removed and replaced with `deprecated-project-get-usage-metrics-breakdown`.
+- The optional request parameter `Accept-Language` has been added for `GET /v2/extensions` and `GET /v2/extensions/{extensionId}`.
+- The optional request parameter `groupBy` has been added for `GET /v2/projects/{projectId}/usage-metrics` and `GET /v2/servers/{serverId}/usage-metrics`.
+- The optional properties related to service states, such as `deployedState/deploy`, `pendingState/deploy`, and others, have been added to the responses of various endpoints related to containers and stacks.
+
+_Disclaimer: This summary is AI-generated. If you find any discrepancies, please refer to the detailed changes below._
+
+
+## Detailed changes
+
+
+
+### Changes in "domain-get-latest-screenshot"
+
+
+- ⚠️ **Breaking:** api path removed without deprecation
+
+
+For details, refer to the <OperationLink operation="domain-get-latest-screenshot" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get the activities of a project"
+
+
+- ⚠️ **Breaking:** removed the required property '/items/action/anyOf[#/components/schemas/de.mittwald.v1.activitylog.ContainerStackCreated]/changes/after/storage' from the response with the '200' status
+
+- ⚠️ **Breaking:** removed the required property '/items/action/anyOf[#/components/schemas/de.mittwald.v1.activitylog.ContainerStackCreated]/changes/before/storage' from the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="project-list-project-activities" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a customer invite"
+
+
+- the 'message' request property's maxLength was set to '800'
+
+
+For details, refer to the <OperationLink operation="customer-create-customer-invite" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a ProjectInvite"
+
+
+- the 'message' request property's maxLength was set to '800'
+
+
+For details, refer to the <OperationLink operation="project-create-project-invite" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in ""
+
+
+- removed the schema 'de.mittwald.v1.screenshot.LifecycleState'
+
+- removed the schema 'de.mittwald.v1.screenshot.ScreenshotSettings'
+
+- removed the schema 'de.mittwald.v1.screenshot.Target'
+
+- removed the schema 'de.mittwald.v1.screenshot.Task'
+
+
+For details, refer to the <OperationLink operation="" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return the Contract for the given Certificate"
+
+
+- added the optional property 'additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property 'baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-get-detail-of-contract-by-certificate" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Returns the Contract with the given ID"
+
+
+- added the optional property 'additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property 'baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-get-detail-of-contract" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return the BaseItem of the Contract with the given ID"
+
+
+- added the optional property 'pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-get-base-item-of-contract" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get the ContractItem with the given ID"
+
+
+- added the optional property 'pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-get-detail-of-contract-item" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Extensions of own contributor"
+
+
+- added the optional property '/items/descriptionEn' to the response with the '200' status
+
+- added the optional property '/items/nameEn' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="extension-list-own-extensions" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Register an Extension"
+
+
+- added the new optional request property 'descriptionEn'
+
+- added the new optional request property 'nameEn'
+
+
+For details, refer to the <OperationLink operation="extension-register-extension" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get Extension of own contributor"
+
+
+- added the optional property 'descriptionEn' to the response with the '200' status
+
+- added the optional property 'nameEn' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="extension-get-own-extension" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Patch Extension"
+
+
+- added the new optional request property 'descriptionEn'
+
+- added the new optional request property 'nameEn'
+
+- added the optional property 'descriptionEn' to the response with the '200' status
+
+- added the optional property 'nameEn' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="extension-patch-extension" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return the AI Hosting Contract for the given Customer"
+
+
+- added the optional property 'additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property 'baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="deprecated-contract-get-detail-of-contract-by-ai-hosting" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return the AI Hosting Contract for the given Customer"
+
+
+- added the optional property 'additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property 'baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-get-detail-of-contract-by-ai-hosting" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return a list of Contracts for the given Customer"
+
+
+- added the optional property '/items/additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property '/items/baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-list-contracts" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return the Contract for the given LeadFyndrProfile"
+
+
+- added the optional property 'additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property 'baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="deprecated-contract-get-detail-of-contract-by-lead-fyndr" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return the Contract for the given Domain"
+
+
+- added the optional property 'additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property 'baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-get-detail-of-contract-by-domain" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Extensions"
+
+
+- added the new optional 'header' request parameter 'Accept-Language'
+
+
+For details, refer to the <OperationLink operation="extension-list-extensions" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get an Extension"
+
+
+- added the new optional 'header' request parameter 'Accept-Language'
+
+
+For details, refer to the <OperationLink operation="extension-get-extension" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return the Contract for the given License"
+
+
+- added the optional property 'additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property 'baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-get-detail-of-contract-by-license" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return the Contract for the given Mail Address"
+
+
+- added the optional property 'additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property 'baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-get-detail-of-contract-by-mail-address" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a MySQL user's PhpMyAdmin-URL"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="database-get-mysql-user-php-my-admin-url" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return the Contract for the given Project"
+
+
+- added the optional property 'additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property 'baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-get-detail-of-contract-by-project" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List directories belonging to a Project"
+
+
+- added the non-success response with the status '409'
+
+- added the optional property 'changedAt' to the response with the '200' status
+
+- added the optional property 'modifiedAt' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="project-file-system-get-directories" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a Project directory filesystem usage"
+
+
+- added the non-success response with the status '409'
+
+
+For details, refer to the <OperationLink operation="project-file-system-get-disk-usage" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a Project file's content"
+
+
+- added the non-success response with the status '409'
+
+
+For details, refer to the <OperationLink operation="project-file-system-get-file-content" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a Project file's information"
+
+
+- added the non-success response with the status '409'
+
+- added the optional property 'changedAt' to the response with the '200' status
+
+- added the optional property 'modifiedAt' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="project-file-system-list-files" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a MySQL database with a MySQL user"
+
+
+- added the non-success response with the status '412'
+
+
+For details, refer to the <OperationLink operation="database-create-mysql-database" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Services belonging to a Project"
+
+
+- added the optional property '/items/deployedState/deploy' to the response with the '200' status
+
+- added the optional property '/items/deployedState/restartPolicy' to the response with the '200' status
+
+- added the optional property '/items/healthcheck' to the response with the '200' status
+
+- added the optional property '/items/pendingState/deploy' to the response with the '200' status
+
+- added the optional property '/items/pendingState/restartPolicy' to the response with the '200' status
+
+- added the optional property '/items/post_start' to the response with the '200' status
+
+- added the optional property '/items/pre_stop' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-list-services" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Stacks belonging to a Project"
+
+
+- added the optional property '/items/services/items/deployedState/deploy' to the response with the '200' status
+
+- added the optional property '/items/services/items/deployedState/restartPolicy' to the response with the '200' status
+
+- added the optional property '/items/services/items/healthcheck' to the response with the '200' status
+
+- added the optional property '/items/services/items/pendingState/deploy' to the response with the '200' status
+
+- added the optional property '/items/services/items/pendingState/restartPolicy' to the response with the '200' status
+
+- added the optional property '/items/services/items/post_start' to the response with the '200' status
+
+- added the optional property '/items/services/items/pre_stop' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-list-stacks" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a Stack"
+
+
+- added the optional property 'services/items/deployedState/deploy' to the response with the '201' status
+
+- added the optional property 'services/items/deployedState/restartPolicy' to the response with the '201' status
+
+- added the optional property 'services/items/healthcheck' to the response with the '201' status
+
+- added the optional property 'services/items/pendingState/deploy' to the response with the '201' status
+
+- added the optional property 'services/items/pendingState/restartPolicy' to the response with the '201' status
+
+- added the optional property 'services/items/post_start' to the response with the '201' status
+
+- added the optional property 'services/items/pre_stop' to the response with the '201' status
+
+
+For details, refer to the <OperationLink operation="container-create-stack" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get usage metrics for a project"
+
+
+- added the new optional 'query' request parameter 'groupBy'
+
+- added the optional property 'limit' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="project-get-usage-metrics" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "project-get-usage-metrics-breakdown"
+
+
+- api operation id 'project-get-usage-metrics-breakdown' removed and replaced with 'deprecated-project-get-usage-metrics-breakdown'
+
+
+For details, refer to the <OperationLink operation="project-get-usage-metrics-breakdown" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Return the Contract for the given Server"
+
+
+- added the optional property 'additionalItems/items/pendingPriceChange' to the response with the '200' status
+
+- added the optional property 'baseItem/pendingPriceChange' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contract-get-detail-of-contract-by-server" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get usage metrics for a server"
+
+
+- added the new optional 'query' request parameter 'groupBy'
+
+- added the optional property 'limit' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="project-get-server-usage-metrics" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "project-get-server-usage-metrics-breakdown"
+
+
+- api operation id 'project-get-server-usage-metrics-breakdown' removed and replaced with 'deprecated-project-get-server-usage-metrics-breakdown'
+
+
+For details, refer to the <OperationLink operation="project-get-server-usage-metrics-breakdown" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Services the executing user has access to"
+
+
+- added the optional property '/items/deployedState/deploy' to the response with the '200' status
+
+- added the optional property '/items/deployedState/restartPolicy' to the response with the '200' status
+
+- added the optional property '/items/healthcheck' to the response with the '200' status
+
+- added the optional property '/items/pendingState/deploy' to the response with the '200' status
+
+- added the optional property '/items/pendingState/restartPolicy' to the response with the '200' status
+
+- added the optional property '/items/post_start' to the response with the '200' status
+
+- added the optional property '/items/pre_stop' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-list-accessible-services" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Stacks of the Projects in which the executing user is owner or external member"
+
+
+- added the optional property '/items/services/items/deployedState/deploy' to the response with the '200' status
+
+- added the optional property '/items/services/items/deployedState/restartPolicy' to the response with the '200' status
+
+- added the optional property '/items/services/items/healthcheck' to the response with the '200' status
+
+- added the optional property '/items/services/items/pendingState/deploy' to the response with the '200' status
+
+- added the optional property '/items/services/items/pendingState/restartPolicy' to the response with the '200' status
+
+- added the optional property '/items/services/items/post_start' to the response with the '200' status
+
+- added the optional property '/items/services/items/pre_stop' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-list-self-stacks" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a Stack"
+
+
+- added the optional property 'services/items/deployedState/deploy' to the response with the '200' status
+
+- added the optional property 'services/items/deployedState/restartPolicy' to the response with the '200' status
+
+- added the optional property 'services/items/healthcheck' to the response with the '200' status
+
+- added the optional property 'services/items/pendingState/deploy' to the response with the '200' status
+
+- added the optional property 'services/items/pendingState/restartPolicy' to the response with the '200' status
+
+- added the optional property 'services/items/post_start' to the response with the '200' status
+
+- added the optional property 'services/items/pre_stop' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-get-stack" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create, update or delete Services or Volumes belonging to a Stack"
+
+
+- added the new optional 'query' request parameter 'deferRollout'
+
+- added the optional property 'services/items/deployedState/deploy' to the response with the '200' status
+
+- added the optional property 'services/items/deployedState/restartPolicy' to the response with the '200' status
+
+- added the optional property 'services/items/healthcheck' to the response with the '200' status
+
+- added the optional property 'services/items/pendingState/deploy' to the response with the '200' status
+
+- added the optional property 'services/items/pendingState/restartPolicy' to the response with the '200' status
+
+- added the optional property 'services/items/post_start' to the response with the '200' status
+
+- added the optional property 'services/items/pre_stop' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-update-stack" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Declaratively create, update or delete Services or Volumes belonging to a Stack"
+
+
+- added the optional property 'services/items/deployedState/deploy' to the response with the '200' status
+
+- added the optional property 'services/items/deployedState/restartPolicy' to the response with the '200' status
+
+- added the optional property 'services/items/healthcheck' to the response with the '200' status
+
+- added the optional property 'services/items/pendingState/deploy' to the response with the '200' status
+
+- added the optional property 'services/items/pendingState/restartPolicy' to the response with the '200' status
+
+- added the optional property 'services/items/post_start' to the response with the '200' status
+
+- added the optional property 'services/items/pre_stop' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-declare-stack" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a Service belonging to a Stack"
+
+
+- added the optional property 'deployedState/deploy' to the response with the '200' status
+
+- added the optional property 'deployedState/restartPolicy' to the response with the '200' status
+
+- added the optional property 'healthcheck' to the response with the '200' status
+
+- added the optional property 'pendingState/deploy' to the response with the '200' status
+
+- added the optional property 'pendingState/restartPolicy' to the response with the '200' status
+
+- added the optional property 'post_start' to the response with the '200' status
+
+- added the optional property 'pre_stop' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="container-get-service" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Add phone number and start verification process"
+
+
+- added the new optional request property 'channel'
+
+
+For details, refer to the <OperationLink operation="user-add-phone-number" apiVersion="v2" /> endpoint.
+
+
+
+
+## Client package releases
+
+
+### mittwald JavaScript SDK Release 4.554.0
+
+The mittwald JavaScript SDK has been updated to version 4.554.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub: [mittwald JavaScript SDK 4.554.0](https://github.com/mittwald/api-client-js/releases/tag/4.554.0).
+
+### mittwald JavaScript SDK Release 4.553.0
+
+The mittwald JavaScript SDK has been updated to version 4.553.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on [GitHub](https://github.com/mittwald/api-client-js/releases/tag/4.553.0).
+
+### mittwald JavaScript SDK Release 4.552.0
+
+The mittwald JavaScript SDK has been updated to version 4.552.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub [here](https://github.com/mittwald/api-client-js/releases/tag/4.552.0).
+
+### mittwald JavaScript SDK Release 4.551.0
+
+The mittwald JavaScript SDK has been updated to version 4.551.0. This release includes an update to the generated client, enhancing its functionality. For more details, you can view the release on GitHub: [mittwald JavaScript SDK 4.551.0](https://github.com/mittwald/api-client-js/releases/tag/4.551.0).
+
+### mittwald JavaScript SDK Release 4.550.0
+
+The mittwald JavaScript SDK has been updated to version 4.550.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on [GitHub](https://github.com/mittwald/api-client-js/releases/tag/4.550.0).
+
+### mittwald JavaScript SDK Release 4.549.0
+
+The mittwald JavaScript SDK has been updated to version 4.549.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on [GitHub](https://github.com/mittwald/api-client-js/releases/tag/4.549.0).
+
+### mittwald JavaScript SDK Release 4.548.0
+
+The mittwald JavaScript SDK has been updated to version 4.548.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub [here](https://github.com/mittwald/api-client-js/releases/tag/4.548.0).
+
+### mittwald JavaScript SDK Release 4.547.0
+
+The mittwald JavaScript SDK has been updated to version 4.547.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub: [mittwald JavaScript SDK 4.547.0](https://github.com/mittwald/api-client-js/releases/tag/4.547.0).
+
+### mittwald JavaScript SDK Release 4.546.0
+
+The mittwald JavaScript SDK has been updated to version 4.546.0. This release includes the following feature:
+
+- Updated the generated client to enhance functionality ([commit dc9f81b](https://github.com/mittwald/api-client-js/commit/dc9f81b252aed624f80e068e315d028d41422d02)).
+
+For more details, visit the [release page](https://github.com/mittwald/api-client-js/releases/tag/4.546.0).
+
