@@ -144,11 +144,19 @@ This approach is particularly useful when you need to deploy multiple containers
 
 ### Accessing your container within your hosting environment {#accessing-your-container}
 
-Once the container is running, you can verify the instance is accessible by requesting it via `curl`:
+Once the container is running, you can verify that the instance is accessible by requesting it via `curl` from within your hosting environment, for example in an SSH session. The URL scheme depends on how you created the container:
 
-```bash
-curl -X GET "https://opensearch:9200" -ku admin:SuperSecurePassword123
-```
+- The **Terraform module** keeps the default TLS configuration of OpenSearch and serves HTTPS with a self-signed certificate. Use `https://`, and skip the certificate check with `-k`:
+
+  ```shellsession
+  user@ssh $ curl -X GET "https://opensearch:9200" -ku admin:<password>
+  ```
+
+- The **mStudio UI**, **`mw container run`** and **`mw stack deploy`** examples above disable TLS with `plugins.security.ssl.http.enabled=false`. Use `http://`:
+
+  ```shellsession
+  user@ssh $ curl -X GET "http://opensearch:9200" -u admin:<password>
+  ```
 
 You should receive a response similar to:
 
@@ -214,9 +222,4 @@ TYPO3 does not natively support OpenSearch, so an extension is required. One pos
 
 ### WordPress {#wordpress}
 
-WordPress cannot natively connect to OpenSearch, but you can use the [ElasticPress](https://wordpress.org/plugins/elasticpress/) plugin for this. The connection settings must be adjusted in the plugin backend because the CLI extension of ElasticPress cannot handle the initial setup.
-Afterwards, indexing can be enabled using the command:
-
-```bash
-wp elasticpress index --setup
-```
+WordPress cannot natively connect to OpenSearch, but you can use the [ElasticPress](https://wordpress.org/plugins/elasticpress/) plugin for this. How to connect ElasticPress to OpenSearch, index your content and use it for WooCommerce product search is described in the guide [Better WordPress search with OpenSearch and ElasticPress](/docs/v2/guides/apps/wordpress/opensearch-search/).

@@ -144,11 +144,19 @@ Dieser Ansatz ist besonders nützlich, wenn du mehrere Container deployen möcht
 
 ### Zugriff auf deinen Container innerhalb deiner Hosting-Umgebung {#accessing-your-container}
 
-Sobald der Container läuft, kannst du überprüfen, ob die Instanz verfügbar ist, indem du über `curl` darauf zugreifst:
+Sobald der Container läuft, kannst du überprüfen, ob die Instanz verfügbar ist, indem du innerhalb deiner Hosting-Umgebung, zum Beispiel in einer SSH-Sitzung, über `curl` darauf zugreifst. Das URL-Schema hängt davon ab, wie du den Container angelegt hast:
 
-```bash
-curl -X GET "https://opensearch:9200" -ku admin:SuperSecurePassword123
-```
+- Das **Terraform-Modul** behält die Standard-TLS-Konfiguration von OpenSearch bei und liefert HTTPS mit einem selbstsignierten Zertifikat aus. Verwende `https://` und überspringe die Zertifikatsprüfung mit `-k`:
+
+  ```shellsession
+  user@ssh $ curl -X GET "https://opensearch:9200" -ku admin:<password>
+  ```
+
+- Die Beispiele für das **mStudio UI**, **`mw container run`** und **`mw stack deploy`** oben deaktivieren TLS mit `plugins.security.ssl.http.enabled=false`. Verwende `http://`:
+
+  ```shellsession
+  user@ssh $ curl -X GET "http://opensearch:9200" -u admin:<password>
+  ```
 
 Du solltest eine Antwort ähnlich der folgenden erhalten:
 
@@ -214,9 +222,4 @@ TYPO3 unterstützt OpenSearch nicht nativ, daher ist eine Erweiterung erforderli
 
 ### WordPress {#wordpress}
 
-WordPress kann sich nicht nativ mit OpenSearch verbinden, aber du kannst das [ElasticPress](https://wordpress.org/plugins/elasticpress/)-Plugin dafür verwenden. Die Verbindungseinstellungen müssen im Plugin-Backend angepasst werden, da die CLI-Erweiterung von ElasticPress das initiale Setup nicht verarbeiten kann.
-Anschließend kann die Indexierung mit dem Befehl aktiviert werden:
-
-```bash
-wp elasticpress index --setup
-```
+WordPress kann sich nicht nativ mit OpenSearch verbinden, aber du kannst das [ElasticPress](https://wordpress.org/plugins/elasticpress/)-Plugin dafür verwenden. Wie du ElasticPress mit OpenSearch verbindest, deine Inhalte indexierst und die Suche für WooCommerce-Produkte nutzt, beschreibt die Anleitung [Bessere WordPress-Suche mit OpenSearch und ElasticPress](/docs/v2/guides/apps/wordpress/opensearch-search/).

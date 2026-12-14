@@ -1,0 +1,167 @@
+---
+title: Bessere WordPress-Suche mit OpenSearch und ElasticPress
+sidebar_label: Suche mit OpenSearch
+sidebar_position: 4
+description: Ersetze die eingebaute WordPress-Suche durch OpenSearch — betreibe OpenSearch in einem Container, verbinde es mit dem Plugin ElasticPress mit WordPress und indexiere deine Inhalte.
+tags:
+  - WordPress
+  - OpenSearch
+  - Containers
+---
+
+import PlanCompatibility from "@site/src/components/PlanCompatibility";
+
+<PlanCompatibility features={["container"]} />
+
+Die eingebaute WordPress-Suche führt einfache `LIKE`-Abfragen gegen die Datenbank aus. Auf großen Websites sind diese Abfragen langsam, und die Ergebnisse sind nicht nach Relevanz sortiert. Das Plugin [ElasticPress](https://wordpress.org/plugins/elasticpress/) schickt Suchanfragen stattdessen an eine eigene Suchmaschine, die auch Funktionen wie Facettenfilter und die WooCommerce-Produktsuche ermöglicht.
+
+Diese Anleitung verbindet WordPress mit ElasticPress mit [OpenSearch](/docs/v2/platform/databases/opensearch/), das in einem Container in deinem mittwald-Projekt läuft.
+
+:::caution
+
+ElasticPress unterstützt offiziell Elasticsearch. Laut seiner [Kompatibilitätsdokumentation](https://www.elasticpress.io/resources/articles/compatibility/) wird OpenSearch **nicht offiziell unterstützt**: Grundfunktionen können funktionieren, das ElasticPress-Team empfiehlt OpenSearch aber nicht für den Produktivbetrieb. Teste dein Setup gründlich, bevor du dich darauf verlässt, und setze die unten beschriebene [Kompatibilitätseinstellung](#compatibility).
+
+:::
+
+## Voraussetzungen {#prerequisites}
+
+- Eine WordPress-App-Installation in einem Projekt mit [Container-Hosting](/docs/v2/platform/workloads/containers/).
+- SSH-Zugriff auf die App-Installation für WP-CLI. Verbinde dich mit `mw app ssh <app-id> --cd`, das nach dem Verbinden in das Installationsverzeichnis wechselt.
+
+## OpenSearch betreiben {#run-opensearch}
+
+OpenSearch steht bei mittwald nicht als verwaltete Datenbank zur Verfügung; du betreibst es als Container im selben Projekt wie deine WordPress-Website. Die [OpenSearch-Plattformseite](/docs/v2/platform/databases/opensearch/#creating-an-opensearch-database) beschreibt alle Wege, den Container anzulegen: mit dem [Terraform-Modul](/docs/v2/platform/databases/opensearch/#using-terraform-recommended), im [mStudio UI](/docs/v2/platform/databases/opensearch/#using-the-mstudio-ui), mit [`mw container run`](/docs/v2/platform/databases/opensearch/#using-the-cli-with-mw-container-run) oder mit [`mw stack deploy`](/docs/v2/platform/databases/opensearch/#using-the-cli-with-mw-stack-deploy).
+
+Für WordPress solltest du Folgendes beachten:
+
+- **Verwende ein sicheres Admin-Passwort.** Ersetze das Beispielpasswort der Plattformseite durch einen eigenen Wert. Du brauchst es später wieder, um ElasticPress zu verbinden.
+- **Behalte das Daten-Volume** unter `/usr/share/opensearch/data` bei, damit der Index Neustarts des Containers übersteht.
+- **Begrenze den Speicher** von OpenSearch in den manuellen Setups mit `OPENSEARCH_JAVA_OPTS` und erhöhe ihn, wenn dein Index wächst.
+- **Achte auf das URL-Schema.** Das Terraform-Modul liefert OpenSearch über HTTPS mit einem selbstsignierten Zertifikat aus (`https://opensearch:9200`). Die manuellen Setups der Plattformseite deaktivieren TLS und liefern einfaches HTTP aus (`http://opensearch:9200`). Die [Plattformseite](/docs/v2/platform/databases/opensearch/#accessing-your-container) zeigt, wie du die Verbindung für beide Varianten testest.
+
+Der Container ist von deiner WordPress-App-Installation aus unter seinem Namen erreichbar, da beide im selben Projekt laufen. Die Beispiele in dieser Anleitung verwenden den Containernamen `opensearch`; wenn du einen anderen Namen gewählt hast, verwende diesen als Hostnamen.
+
+## ElasticPress verbinden {#connect-elasticpress}
+
+### Plugin installieren und Verbindung konfigurieren {#configure-connection}
+
+Installiere und aktiviere ElasticPress und lege die Verbindung in der `wp-config.php` fest. Verwende das URL-Schema, das zu deinem OpenSearch-Setup passt, und ersetze `<password>` durch das Admin-Passwort:
+
+```shellsession
+user@ssh $ wp plugin install elasticpress --activate
+user@ssh $ wp config set --type=constant EP_HOST 'http://opensearch:9200'
+user@ssh $ wp config set --type=constant ES_SHIELD 'admin:<password>'
+```
+
+- `EP_HOST` ist die URL deiner OpenSearch-Instanz.
+- `ES_SHIELD` enthält die Zugangsdaten im Format `<user>:<password>`. ElasticPress sendet sie bei jeder Anfrage als HTTP-Basic-Authentifizierung.
+
+Wenn du die Verbindung als Konstanten definierst, bleiben die Zugangsdaten aus der WordPress-Datenbank und dem Dashboard heraus. Nutzen mehrere WordPress-Websites dieselbe OpenSearch-Instanz, setze außerdem für jede Website ein eigenes Index-Präfix, zum Beispiel `wp config set --type=constant EP_INDEX_PREFIX 'shop'`.
+
+### OpenSearch-Kompatibilitätseinstellung hinzufügen {#compatibility}
+
+OpenSearch meldet eine eigene Versionsnummer (zum Beispiel 3.x), die ElasticPress keiner Elasticsearch-Version zuordnen kann. Ohne weitere Konfiguration greift ElasticPress dann auf das älteste unterstützte Elasticsearch-Mapping zurück. Die Kompatibilitätsdokumentation von ElasticPress empfiehlt, die anzunehmende Elasticsearch-Version mit dem Filter `ep_elasticsearch_version` festzulegen.
+
+Lege dafür ein Must-Use-Plugin an, damit es nicht versehentlich deaktiviert werden kann. Erstelle die Datei `wp-content/mu-plugins/elasticpress-opensearch.php` (lege das Verzeichnis `mu-plugins` an, falls es noch nicht existiert):
+
+```php
+<?php
+/**
+ * Plugin Name: ElasticPress OpenSearch compatibility
+ */
+
+// Use the Elasticsearch 7.10 mapping, as recommended by ElasticPress for OpenSearch.
+add_filter( 'ep_elasticsearch_version', fn () => '7.10' );
+```
+
+Wenn du das **Terraform-Modul** verwendest, nutzt OpenSearch ein selbstsigniertes Zertifikat, das WordPress standardmäßig ablehnt. Füge der Datei den folgenden Filter hinzu, um die Zertifikatsprüfung für Anfragen von ElasticPress zu überspringen. Die Verbindung bleibt dabei im internen Netzwerk deines Projekts.
+
+```php
+// Accept the self-signed certificate of the OpenSearch container.
+add_filter(
+    'ep_pre_request_args',
+    function ( $args ) {
+        $args['sslverify'] = false;
+        return $args;
+    }
+);
+```
+
+## Inhalte indexieren {#index}
+
+Prüfe, ob ElasticPress OpenSearch erreicht, und lege den Index an:
+
+```shellsession
+user@ssh $ wp elasticpress status
+user@ssh $ wp elasticpress sync --setup --yes
+```
+
+`--setup` löscht den Index, legt ihn neu an und indexiert anschließend alle Inhalte. ElasticPress betrachtet seine Einrichtung nach der ersten Synchronisierung als abgeschlossen, du brauchst den Einrichtungsassistenten im WordPress-Dashboard also nicht.
+
+:::note
+
+Ältere Versionen von ElasticPress und manche ältere Anleitungen verwenden `wp elasticpress index`. Der Befehl heißt inzwischen `wp elasticpress sync`.
+
+:::
+
+ElasticPress legt über Features fest, welche Teile von WordPress es übernimmt. Liste die aktiven Features auf und aktiviere das Feature **Post Search** (`search`), falls es noch nicht aktiv ist:
+
+```shellsession
+user@ssh $ wp elasticpress list-features
+user@ssh $ wp elasticpress activate-feature search
+```
+
+## WooCommerce-Produkte durchsuchen {#woocommerce}
+
+In WooCommerce-Shops kann ElasticPress auch die Produktsuche, das Filtern und das Sortieren übernehmen. Aktiviere das WooCommerce-Feature und synchronisiere erneut, da dieses Feature eine vollständige Neuindexierung erfordert:
+
+```shellsession
+user@ssh $ wp elasticpress activate-feature woocommerce
+user@ssh $ wp elasticpress sync --setup --yes
+```
+
+Das WooCommerce-Feature von ElasticPress unterstützt die letzten beiden Hauptversionen von WooCommerce.
+
+## Prüfen, ob es funktioniert {#verify}
+
+- `wp elasticpress stats` zeigt Statistiken zu den indexierten Dokumenten.
+- Im WordPress-Dashboard zeigt **ElasticPress → Sync** den Status der letzten Synchronisierung.
+- Suche auf deiner Website nach einem Begriff und prüfe, ob die Ergebnisse passende Inhalte enthalten.
+
+## Index aktuell halten {#keep-in-sync}
+
+ElasticPress aktualisiert den Index automatisch, wenn du in WordPress Inhalte anlegst, änderst oder löschst. Führe eine vollständige Synchronisierung mit `--setup` aus, wenn
+
+- du ein Feature aktivierst, das eine Neuindexierung erfordert, wie das WooCommerce-Feature,
+- du die Kompatibilitätseinstellung oder andere Einstellungen änderst, die das Mapping betreffen,
+- du Inhalte importierst oder ein Datenbank-Backup wiederherstellst, da diese Änderungen an WordPress vorbeigehen,
+- ElasticPress dich nach einem Plugin-Update dazu auffordert.
+
+Eine Synchronisierung mit `--setup` löscht zuerst den Index, sodass die Suchergebnisse bis zu ihrem Abschluss unvollständig sind. Führe sie auf großen Websites außerhalb der Stoßzeiten aus.
+
+## Sicherheit {#security}
+
+- Verbinde keine Domain mit dem OpenSearch-Container. WordPress erreicht OpenSearch über das interne Netzwerk deines Projekts, OpenSearch muss also nicht aus dem Internet erreichbar sein.
+- Verwende ein sicheres Admin-Passwort und halte es aus der Versionskontrolle heraus.
+
+## Fehlerbehebung {#troubleshooting}
+
+### `wp elasticpress status` kann keine Verbindung herstellen {#troubleshooting-connection}
+
+- Prüfe, ob das Schema in `EP_HOST` zu deinem Setup passt: `https://` für das Terraform-Modul, `http://` für die manuellen Setups.
+- Teste die Verbindung mit `curl` aus einer SSH-Sitzung, wie auf der [Plattformseite](/docs/v2/platform/databases/opensearch/#accessing-your-container) beschrieben.
+- Prüfe, ob der OpenSearch-Container im selben Projekt läuft wie deine WordPress-App-Installation.
+
+### SSL-Zertifikatsfehler {#troubleshooting-ssl}
+
+Dein OpenSearch-Container verwendet ein selbstsigniertes Zertifikat. Füge den Filter `ep_pre_request_args` hinzu, wie unter [OpenSearch-Kompatibilitätseinstellung hinzufügen](#compatibility) beschrieben.
+
+### Mapping-Fehler bei der Synchronisierung {#troubleshooting-mapping}
+
+Stelle sicher, dass der Filter `ep_elasticsearch_version` aktiv ist, und führe `wp elasticpress sync --setup --yes` erneut aus.
+
+## Weiterführende Informationen {#further-reading}
+
+- [OpenSearch-Plattformseite](/docs/v2/platform/databases/opensearch/)
+- [Kompatibilität von ElasticPress](https://www.elasticpress.io/resources/articles/compatibility/)
+- [ElasticPress auf GitHub](https://github.com/10up/ElasticPress)
