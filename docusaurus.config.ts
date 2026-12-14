@@ -151,6 +151,11 @@ const config: Config = {
       "@docusaurus/plugin-client-redirects",
       {
         redirects: [
+          // Node.js container migration guide moved to the deployment guides (#1422)
+          {
+            from: "/docs/v2/guides/apps/nodejs-container-migration",
+            to: "/docs/v2/guides/deployment/nodejs-container-migration",
+          },
           // Kolibri-1 was replaced by Kolibri-1.1 on 2026-12-01
           {
             from: "/docs/v2/platform/aihosting/models/kolibri-1",

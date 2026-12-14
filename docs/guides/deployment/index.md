@@ -105,5 +105,6 @@ Read on: [Infrastructure as code with Terraform](/docs/v2/guides/deployment/terr
 
 - [Containers](/docs/v2/platform/workloads/containers/): stack files, registries, ingress and volumes
 - [Webservers](/docs/v2/platform/workloads/webservers/): running your own webserver inside a managed app
+- [Node.js container migration](/docs/v2/guides/deployment/nodejs-container-migration/): moving an existing Node.js app from mStudio into a container
 - [`mw stack` command reference](/docs/v2/cli/reference/stack/): declarative stack deployment from the CLI
 - [Agentic integration](/docs/v2/agentic-integration/): MCP server and agent skills, if you want an AI agent to handle deployments for you
