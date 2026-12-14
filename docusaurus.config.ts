@@ -161,6 +161,11 @@ const config: Config = {
             from: "/docs/v2/platform/aihosting/models/cohere-transcribe-03-2026",
             to: "/docs/v2/platform/aihosting/models/cohere-transcribe-2-0",
           },
+          // TYPO3 Surf guide moved into the TYPO3 app folder (#1421)
+          {
+            from: "/docs/v2/guides/deployment/typo3surf",
+            to: "/docs/v2/guides/apps/typo3/surf-deployment",
+          },
         ],
         createRedirects(path) {
           let newPath = path;

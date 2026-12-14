@@ -1,6 +1,7 @@
 ---
 title: PHP-Anwendungen mit TYPO3 Surf deployen
-sidebar_label: TYPO3 Surf
+sidebar_label: Deployment mit Surf
+sidebar_position: 2
 tags:
   - PHP
   - TYPO3

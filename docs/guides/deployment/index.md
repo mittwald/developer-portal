@@ -33,7 +33,7 @@ If you are unsure how these fit together, have a look at the [platform overview]
 | You built an app with an AI tool (Replit, Lovable, Cursor) and want it live | [Zero-conf deployment](#zero-conf), plus the [platform-specific notes](/docs/v2/guides/deployment/ai_developed_apps/)   |
 | You already build a Docker image and maintain a `stack.yaml`                | [`mittwald/deploy-container-action`](/docs/v2/guides/deployment/container-actions/#deploy-with-deploy-container-action) |
 | You deploy a PHP/Composer application into managed hosting                  | [Deployer](/docs/v2/guides/deployment/deployer/)                                                                        |
-| You deploy a TYPO3 or Neos project and already use Surf                     | [TYPO3 Surf](/docs/v2/guides/deployment/typo3surf/)                                                                     |
+| You deploy a TYPO3 or Neos project and already use Surf                     | [TYPO3 Surf](/docs/v2/guides/apps/typo3/surf-deployment/)                                                               |
 | You want to manage projects, apps, databases and domains as code            | [Terraform](/docs/v2/guides/deployment/terraform/)                                                                      |
 
 ## The strategies in detail {#strategies}
@@ -85,7 +85,7 @@ Further reading: [Deploying PHP applications with Deployer](/docs/v2/guides/depl
 
 Surf fills the same role as Deployer, with tooling built specifically around TYPO3 and Neos. If you are starting fresh and have no strong preference, Deployer offers the deeper mittwald integration.
 
-Further reading: [Deploying PHP applications with TYPO3 Surf](/docs/v2/guides/deployment/typo3surf/)
+Further reading: [Deploying PHP applications with TYPO3 Surf](/docs/v2/guides/apps/typo3/surf-deployment/)
 
 ### Terraform {#terraform}
 
