@@ -42,6 +42,10 @@ test.describe('Documentation crawler - all pages', () => {
       if (! isInternalDocLink(url)) return false;
       if (url.startsWith('#')) return false;
       if (url.match(/\.(png|jpg|jpeg|gif|svg|pdf|zip|ico|css|js|json)$/i)) return false;
+      // Static files without an extension; normalizeUrl would append a
+      // trailing slash to them, which results in a 404
+      const { pathname } = new URL(url, 'http://localhost:3000');
+      if (pathname.match(/^(\/de)?\/ssh\/known_hosts$/)) return false;
 
       const normalized = normalizeUrl(url);
       if (visitedUrls. has(normalized)) return false;
