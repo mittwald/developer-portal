@@ -213,7 +213,10 @@ Verwende als Quelle weder ein einzelnes `*` noch `https:`.
 Setze den Header in der Konfiguration deines Webservers oder Frameworks; ein `<meta>`-Tag funktioniert für `frame-ancestors` nicht.
 
 `<RemoteRoot>` selbst akzeptiert nur Nachrichten von den mStudio-Origins und vom eigenen Origin deines Frontends.
-Wenn du dein Frontend während der Entwicklung mit einem anderen Host verbinden musst, übergib dessen Origin mit der Prop `allowedHostOrigins`, zum Beispiel `<RemoteRoot allowedHostOrigins={["http://localhost:3000"]}>`.
+Wenn du dein Frontend während der Entwicklung in einen anderen Host einbetten musst, zum Beispiel `http://localhost:3000`, erlaube den Origin dieses Hosts an zwei Stellen:
+
+- Füge ihn dem `frame-ancestors`-Header deiner Entwicklungsumgebung hinzu. In Produktion beschränkst du den Header weiterhin auf die mStudio-Origins.
+- Übergib ihn mit der Prop `allowedHostOrigins`, zum Beispiel `<RemoteRoot allowedHostOrigins={["http://localhost:3000"]}>`.
 
 ## Verbindung zu deinem eigenen Backend {#connecting-your-own-backend}
 
@@ -341,6 +344,9 @@ import { getConfig } from "@mittwald/ext-bridge/browser";
 
 const { projectId, language } = await getConfig();
 ```
+
+Warte **nicht** auf `getConfig()`, bevor du `<RemoteRoot>` renderst, zum Beispiel mit einem Top-Level-`await` in dem Modul, das `<RemoteRoot>` rendert;
+sonst läuft die Ext Bridge in einen Timeout.
 
 Die Konfiguration hat die folgende Struktur:
 
