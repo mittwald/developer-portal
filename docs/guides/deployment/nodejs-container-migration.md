@@ -1,9 +1,8 @@
 ---
+title: Running a Node.js App in a Container – Migration Guide
 sidebar_label: Migrate Node.js App to Container
 description: Step-by-step guide for migrating a mittwald mStudio Node.js app to a container
 ---
-
-# Running a Node.js App in a Container – Migration Guide
 
 ## Introduction
 

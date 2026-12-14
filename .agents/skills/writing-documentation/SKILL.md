@@ -16,6 +16,8 @@ More specific skills build on top of this one:
 
 - API guides under `docs/api/howtos` — see the `writing-api-guides` skill
 - App and database deployment guides — see the `writing-app-guides` skill
+- App overview pages, integration and operations guides in app folders under `docs/guides/apps` —
+  see the `writing-app-task-guides` skill
 
 ## Language
 
@@ -28,6 +30,8 @@ More specific skills build on top of this one:
 
 ## Document structure and formatting
 
+- Set the page title with the `title` property in the front matter. Do not add a markdown H1
+  heading; Docusaurus renders the front matter title as the page heading.
 - Markdown sub-headings within a document must have explicit anchor IDs for stable linking (this
   does not apply to the markdown front matter). Suggest changes during code review if they are
   missing. Explicit, technical anchor IDs keep links stable across headline renames and keep them
@@ -51,12 +55,17 @@ More specific skills build on top of this one:
 - Commands intended to be executed by the reader in a terminal must clearly indicate whether they
   run in a local terminal or in some kind of remote environment. Use the `shellsession` code type
   for shell commands, and prefix commands with `user@local $ ` for commands run on the local
-  machine, or an appropriate other prefix for remote environments.
+  machine, or an appropriate other prefix for remote environments (`user@ssh $ ` in an SSH session
+  on the hosting environment, `user@container $ ` inside a container).
 - Instructions that involve starting or managing containers should document all available ways of
   doing so: the mStudio UI, and the CLI tool using both its imperative (`mw container run`) and
   declarative (`mw stack deploy`) commands.
 - When referring to specific API operations, ALWAYS look up the relevant documentation in the
   OpenAPI specification at `static/specs/openapi-v2.json`.
+- When documenting `mw` commands, look up commands and flags in the generated CLI reference at
+  `docs/cli/reference/`. Do not document flags, options or platform behavior that you cannot
+  confirm from the API specification, the CLI reference, the platform documentation or the
+  source code of the tool in question.
 
 ## Notes and callouts
 

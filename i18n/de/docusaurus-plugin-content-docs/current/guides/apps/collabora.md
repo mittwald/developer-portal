@@ -1,9 +1,8 @@
 ---
+title: Collabora ausführen
 sidebar_label: Collabora
 description: Erfahre, wie du Collabora Online Development Edition (CODE) mit Nextcloud für die kollaborative Dokumentenbearbeitung einrichtest und betreibst
 ---
-
-# Collabora ausführen
 
 ## Einführung
 
