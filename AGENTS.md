@@ -188,6 +188,10 @@ Claude Code hooks (configured in `.claude/settings.json`) enforce this for you:
   Do not follow up an edit with a manual `npm run format` or
   `./node_modules/.bin/prettier --write` on the same file — it is already
   formatted. Never use `npx prettier`: it fetches an unpinned version.
+- The hook runs Prettier from the checkout that contains the edited file, so it
+  also works in git worktrees under `.claude/worktrees/` (which the main
+  checkout's `.gitignore` excludes). A worktree without its own `node_modules`
+  uses the main checkout's Prettier.
 - If the hook reports that a file was **not** formatted — Prettier missing
   (`npm install` was never run) or Prettier failing to parse the file — fix that
   before continuing. An unformatted file is not an acceptable end state.
