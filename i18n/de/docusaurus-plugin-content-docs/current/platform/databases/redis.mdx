@@ -171,34 +171,9 @@ In der Joomla Administration hinterlegst du unter _System -> Konfiguration -> Sy
 
 Bei Redis-Datenbank gewünschte freie Datenbank zwischen 0 und 15 wählen, und dann Speichern.
 
-### WordPress
+### WordPress {#wordpress}
 
-Wir empfehlen das Plugin **[Redis Object Cache](https://wordpress.org/plugins/redis-cache/)**. Installiere dieses Plugin zunächst über die WP-CLI
-
-```shellsession
-user@ssh $ wp plugin install redis-cache --activate
-```
-
-und setze die benötigten Konfigurations-Einträge:
-
-```shellsession
-user@ssh $ wp config set --type=constant WP_REDIS_HOST HOST
-user@ssh $ wp config set --type=constant WP_REDIS_PORT PORT
-user@ssh $ wp config set --type=constant WP_REDIS_DATABASE 0
-user@ssh $ wp config set --type=constant WP_REDIS_SCHEME tcp
-```
-
-- Nutze den `hostname` und `port` der Datenbank als Werte für `WP_REDIS_HOST` und `WP_REDIS_PORT` (siehe <OperationLink operation="database-get-redis-database" />)
-- Wähle eine freie Datenbank zwischen 0 und 15 als Wert für `WP_REDIS_DATABASE`.
-
-Wenn du die WP-CLI nicht benutzen möchtest, kannst du das Plugin auch über das WordPress-Dashboard installieren. Nach der Installation und Aktivierung fügst du der wp-config.php folgende Einträge hinzu:
-
-```php
-define('WP_REDIS_HOST', 'HOST');
-define('WP_REDIS_PORT', 'PORT');
-define('WP_REDIS_DATABASE', '0');
-define('WP_REDIS_SCHEME', 'tcp');
-```
+Für WordPress empfehlen wir das Plugin [Redis Object Cache](https://wordpress.org/plugins/redis-cache/). Wie du es mit einer verwalteten Redis-Datenbank verbindest, eine Datenbanknummer wählst und prüfst, ob der Cache funktioniert, beschreibt die Anleitung [WordPress mit einem Redis-Objekt-Cache beschleunigen](/docs/v2/guides/apps/wordpress/redis-object-cache/).
 
 ### TYPO3 {#typo3}
 

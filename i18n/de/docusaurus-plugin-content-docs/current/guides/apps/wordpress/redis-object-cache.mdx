@@ -1,0 +1,151 @@
+---
+title: WordPress mit einem Redis-Objekt-Cache beschleunigen
+sidebar_label: Redis-Objekt-Cache
+sidebar_position: 3
+description: Verbinde WordPress mit dem Plugin Redis Object Cache mit einer verwalteten Redis-Datenbank bei mittwald, wähle eine Datenbanknummer und prüfe, ob der Cache funktioniert.
+tags:
+  - WordPress
+  - Redis
+---
+
+import PlanCompatibility from "@site/src/components/PlanCompatibility";
+import OperationLink from "@site/src/components/OperationLink";
+import Tabs from "@theme/Tabs";
+import TabItem from "@theme/TabItem";
+
+<PlanCompatibility features={["redis"]} />
+
+Standardmäßig hält WordPress die Ergebnisse von Datenbankabfragen und aufwendigen Berechnungen in seinem Objekt-Cache nur für die Dauer eines einzelnen Requests vor. Ein persistenter Objekt-Cache speichert sie über Requests hinweg in Redis und entlastet so deine Datenbank. Das hilft vor allem bei Websites mit vielen Plugins, vielen angemeldeten Benutzern oder WooCommerce.
+
+Diese Anleitung verbindet eine WordPress-Website mit dem Plugin [Redis Object Cache](https://wordpress.org/plugins/redis-cache/) mit einer verwalteten [Redis-Datenbank](/docs/v2/platform/databases/redis/) bei mittwald.
+
+## Voraussetzungen {#prerequisites}
+
+- Eine WordPress-App-Installation in einem Projekt, dessen Tarif Redis enthält.
+- SSH-Zugriff auf die App-Installation für WP-CLI. Verbinde dich mit `mw app ssh <app-id> --cd`, das nach dem Verbinden in das Installationsverzeichnis wechselt. Die meisten Schritte kannst du alternativ auch im WordPress-Dashboard erledigen.
+
+## Redis-Datenbank anlegen {#create-database}
+
+<Tabs groupId="access-mode">
+  <TabItem value="gui" label="mStudio UI">
+
+    1. Öffne das Projekt im mStudio und wähle in der Seitenleiste **Datenbanken**.
+    2. Klicke auf **Datenbank erstellen** und wähle **Redis**.
+    3. Gib eine Beschreibung ein, zum Beispiel „WordPress-Objekt-Cache“, und wähle eine Version.
+
+    Sobald die Datenbank bereit ist, notiere dir **Host** und **Port** aus den **Verbindungsinformationen**.
+
+  </TabItem>
+  <TabItem value="cli" label="CLI">
+
+    Liste die verfügbaren Versionen auf und lege die Datenbank an:
+
+    ```shellsession
+    user@local $ mw database redis versions
+    user@local $ mw database redis create --description "WordPress-Objekt-Cache" --version <version> --max-memory-policy allkeys-lru --no-persistent
+    ```
+
+    Rufe anschließend Hostname und Port ab:
+
+    ```shellsession
+    user@local $ mw database redis get <database-id>
+    ```
+
+  </TabItem>
+  <TabItem value="api" label="API">
+
+    Lege die Datenbank mit <OperationLink operation="database-create-redis-database" /> an, wie unter [Eine Redis-Datenbank anlegen](/docs/v2/api/howtos/create-redis/) beschrieben. Die Eigenschaften `hostname` und `port` in der Antwort von <OperationLink operation="database-get-redis-database" /> enthalten die Verbindungsinformationen.
+
+  </TabItem>
+</Tabs>
+
+Verwaltete Redis-Datenbanken bei mittwald verwenden weder Authentifizierung noch TLS. Du musst in WordPress also weder ein Passwort noch ein TLS-Schema konfigurieren.
+
+### Empfohlene Konfiguration für einen Objekt-Cache {#recommended-configuration}
+
+- **Eviction-Policy `allkeys-lru`:** Alles in einem Objekt-Cache lässt sich aus der Datenbank neu erzeugen. Mit `allkeys-lru` entfernt Redis die am längsten nicht genutzten Schlüssel, sobald die Datenbank ihr Speicherlimit erreicht. Mit `noeviction` lehnt Redis stattdessen Schreibvorgänge ab, wodurch WordPress fehlschlägt (siehe [Wenn Redis nicht erreichbar ist](#redis-unavailable)).
+- **Keine Persistenz:** Der Cache baut sich nach einem Neustart selbst wieder auf und muss nicht auf die Festplatte geschrieben werden.
+
+Beides kannst du beim Anlegen der Datenbank setzen (CLI-Flags `--max-memory-policy` und `--no-persistent`) oder später mit <OperationLink operation="database-patch-redis-database" /> ändern. Mit `--max-memory` begrenzt du den Speicher, den die Datenbank nutzen darf.
+
+## Datenbanknummer wählen {#database-number}
+
+Jede Redis-Datenbank stellt 16 logische Datenbanken mit den Nummern 0 bis 15 bereit. Wenn du den Objekt-Cache leerst, zum Beispiel mit `wp cache flush`, wird die **gesamte** logische Datenbank geleert, die WordPress nutzt, nicht nur die Schlüssel deiner Website. Deshalb gilt:
+
+- Gib jeder WordPress-Website, die dieselbe Redis-Datenbank nutzt, eine eigene Datenbanknummer.
+- Wenn du auch [PHP-Sessions in Redis](/docs/v2/platform/databases/redis/) speicherst, verwende deren Datenbanknummer nicht für den Objekt-Cache. Das Beispiel auf der Redis-Plattformseite nutzt die Datenbank 15.
+
+Das Plugin unterstützt außerdem ein Schlüsselpräfix (`WP_REDIS_PREFIX`). Ein Präfix hält die Schlüssel mehrerer Websites auseinander, schützt sie aber nicht davor, gemeinsam geleert zu werden. Verwende deshalb besser getrennte Datenbanknummern.
+
+## Plugin installieren und konfigurieren {#install-plugin}
+
+Installiere und aktiviere das Plugin und setze die Verbindungskonstanten in der `wp-config.php`. Ersetze `<hostname>` und `<port>` durch die Werte deiner Redis-Datenbank und `0` durch die gewählte Datenbanknummer:
+
+```shellsession
+user@ssh $ wp plugin install redis-cache --activate
+user@ssh $ wp config set --type=constant WP_REDIS_HOST <hostname>
+user@ssh $ wp config set --type=constant --raw WP_REDIS_PORT <port>
+user@ssh $ wp config set --type=constant --raw WP_REDIS_DATABASE 0
+```
+
+Das Aktivieren des Plugins schaltet den Cache noch nicht ein. Sobald die Konstanten gesetzt sind, aktiviere ihn:
+
+```shellsession
+user@ssh $ wp redis enable
+```
+
+Dadurch entsteht das Objekt-Cache-Drop-in `wp-content/object-cache.php`. Setze die Konstanten **bevor** du den Cache aktivierst: Ohne sie versucht das Plugin, sich mit einem Redis-Server auf `127.0.0.1` zu verbinden.
+
+:::tip
+
+Ohne WP-CLI installierst du das Plugin im WordPress-Dashboard unter **Plugins → Neues Plugin hinzufügen**, trägst die Konstanten in der `wp-config.php` oberhalb der Zeile `/* That's all, stop editing! */` ein und aktivierst den Cache unter **Einstellungen → Redis**:
+
+```php
+define( 'WP_REDIS_HOST', '<hostname>' );
+define( 'WP_REDIS_PORT', <port> );
+define( 'WP_REDIS_DATABASE', 0 );
+```
+
+:::
+
+In einem Multisite-Netzwerk installierst und aktivierst du das Plugin mit `wp plugin install redis-cache --activate-network` für das gesamte Netzwerk. Alle Websites des Netzwerks nutzen dieselbe Datenbanknummer.
+
+## Prüfen, ob es funktioniert {#verify}
+
+```shellsession
+user@ssh $ wp redis status
+```
+
+Die Ausgabe sollte `Status: Connected` und ein vorhandenes Drop-in anzeigen. Schlägt die Verbindung fehl, enthält die Ausgabe eine Zeile `Connection Exception` mit der Fehlermeldung. Im WordPress-Dashboard zeigt **Einstellungen → Redis** denselben Status und Metriken zum Cache.
+
+## Cache leeren {#flush}
+
+```shellsession
+user@ssh $ wp cache flush
+```
+
+Leere den Cache immer dann, wenn sich Daten in der Datenbank ändern, ohne dass WordPress davon erfährt, zum Beispiel nach dem Import eines Datenbank-Dumps, dem Wiederherstellen eines Backups oder dem direkten Ausführen von SQL-Befehlen. Andernfalls liefert WordPress möglicherweise veraltete Werte aus dem Cache aus.
+
+## Wenn Redis nicht erreichbar ist {#redis-unavailable}
+
+Kann das Plugin Redis Object Cache Redis nicht erreichen, zeigt WordPress eine Fehlerseite an, statt ohne Cache weiterzuarbeiten. Version 3.1.0 hat die frühere Möglichkeit entfernt, Redis-Fehler auszublenden (`WP_REDIS_GRACEFUL`), weil das Weiterarbeiten ohne Cache veraltete Daten in die Datenbank zurückschreiben konnte. Ein Redis-Ausfall legt die Website deshalb lahm, ebenso ein falscher Hostname oder eine gelöschte Redis-Datenbank.
+
+- Um die Website ohne Objekt-Cache zu betreiben, zum Beispiel während du die Verbindung reparierst, setze `define( 'WP_REDIS_DISABLED', true );` in der `wp-config.php`. Damit wird der Cache umgangen, ohne das Drop-in zu entfernen. `wp redis disable` entfernt dagegen das Drop-in.
+- Für eine eigene Fehlerseite lege `wp-content/redis-error.php` an.
+- Eine Kopie der Website, zum Beispiel eine mit `mw app copy` angelegte Staging-Kopie, übernimmt die Redis-Konstanten des Originals. Ändere in der Kopie mindestens `WP_REDIS_DATABASE`, damit sich beide Websites nicht denselben Cache teilen und gegenseitig leeren.
+
+## Daten vom Cache ausnehmen {#ignored-groups}
+
+Manche Plugins funktionieren nicht gut mit einem persistenten Objekt-Cache. Nimm ihre Cache-Gruppen mit `WP_REDIS_IGNORED_GROUPS` aus, zum Beispiel:
+
+```php
+define( 'WP_REDIS_IGNORED_GROUPS', [ 'my-plugin-group' ] );
+```
+
+Werte in ausgenommenen Gruppen werden nur für den aktuellen Request zwischengespeichert. Mit `WP_REDIS_MAXTTL` begrenzt du, wie lange Schlüssel im Cache bleiben dürfen. Die [Plugin-Dokumentation](https://github.com/rhubarbgroup/redis-cache#configuration) listet alle Konfigurationskonstanten auf.
+
+## Weiterführende Informationen {#further-reading}
+
+- [Redis-Plattformseite](/docs/v2/platform/databases/redis/)
+- [Eine Redis-Datenbank über die API anlegen](/docs/v2/api/howtos/create-redis/)
+- [Redis Object Cache auf GitHub](https://github.com/rhubarbgroup/redis-cache) und dessen [FAQ](https://github.com/rhubarbgroup/redis-cache/blob/develop/FAQ.md)
