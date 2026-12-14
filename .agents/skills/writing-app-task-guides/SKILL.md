@@ -95,8 +95,17 @@ docs/guides/apps/wordpress/
 - If the existing page becomes the overview page, move it to `<app>/index.mdx`. The URL does not
   change and no redirect is needed.
 - If the existing page becomes a child page (for example a "Running <App>" guide next to a
-  new overview page), its URL changes. Add redirects as described in
-  [Moving and renaming pages](#moving-and-renaming-pages).
+  new overview page), the old URL now belongs to the overview page. Do **not** add a redirect for
+  it: an `.htaccess` rule would make the overview page unreachable, and the client-side redirect
+  plugin ignores redirects from URLs that are still in use. Instead:
+  - list the moved guide as the first entry on the overview page, so readers arriving via the old
+    URL reach it in one click
+  - update internal links to the old page, especially links with anchors (for example
+    `/docs/v2/guides/apps/<app>/#prerequisites`), since those anchors no longer exist on the
+    overview page
+
+Only add redirects as described in [Moving and renaming pages](#moving-and-renaming-pages) for URLs
+that are no longer used by any page.
 
 ## App overview page
 
