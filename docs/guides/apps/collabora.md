@@ -1,9 +1,8 @@
 ---
+title: Running Collabora
 sidebar_label: Collabora
 description: Learn how to set up and run Collabora Online Development Edition (CODE) with Nextcloud for collaborative document editing
 ---
-
-# Running Collabora
 
 ## Introduction
 

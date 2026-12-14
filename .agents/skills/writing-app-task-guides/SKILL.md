@@ -83,8 +83,8 @@ docs/guides/apps/wordpress/
 - Add the German label for every new category to
   `i18n/de/docusaurus-plugin-content-docs/current.json`, using
   `sidebar.guidesSidebar.category.<key or label>` as the key.
-- Do not use numeric filename prefixes, and do not use extra dots in filenames (use underscores or
-  hyphens instead).
+- Separate words in filenames with hyphens only, not with underscores or extra dots. Do not use
+  numeric filename prefixes.
 - Use short, descriptive filenames in English; they become the URL. The app name is already part
   of the path, so do not repeat it (`redis-object-cache.mdx`, not `wordpress-redis.mdx`).
 
@@ -163,12 +163,10 @@ tags:
   shows it.
 - **description**: one sentence that states what the reader achieves. It is used for search
   result snippets and category cards.
-- Use the front matter `title` and do **not** add a markdown H1. (This differs from
-  `writing-app-guides`, which uses an H1 for "Running <App>" guides.)
 
 ## Document structure
 
-Task guides follow this structure. Every heading has an explicit anchor ID.
+Task guides follow this structure:
 
 1. **Introduction** (no heading): one to three sentences on what the reader achieves and why it is
    useful.
@@ -211,16 +209,6 @@ Task guides follow this structure. Every heading has an explicit anchor ID.
    the symptom in the heading and the fix below it.
 7. **Further reading** (`## Further reading {#further-reading}`, optional): the platform reference
    pages and the official documentation of the application, plugin or extension.
-
-### Commands
-
-- Use the `shellsession` code type and the established prompt prefixes: `user@local $` for the
-  reader's machine, `user@ssh $` inside an SSH session on the hosting environment, and
-  `user@container $` inside a container.
-- Look up `mw` commands and flags in the generated CLI reference (`docs/cli/reference/*.md`), and
-  API operations in `static/specs/openapi-v2.json`. Do not document flags, options or platform
-  behavior (for example authentication or TLS support of a managed service) that you cannot
-  confirm from these sources, the platform docs or the tool's source code.
 
 ### Operations guides
 

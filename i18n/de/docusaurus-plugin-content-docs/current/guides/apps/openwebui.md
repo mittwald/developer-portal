@@ -1,9 +1,8 @@
 ---
+title: Open WebUI betreiben
 sidebar_label: Open WebUI
 description: Lerne, wie du Open WebUI in einer Container-Umgebung einrichtest und betreibst
 ---
-
-# Open WebUI betreiben
 
 ## Einführung
 

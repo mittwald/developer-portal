@@ -1,9 +1,8 @@
 ---
+title: Directus ausführen
 sidebar_label: Directus
 description: Erfahre, wie du die Open-Source-Plattform Directus in einer containerisierten Umgebung betreibst und sie mit einer Datenbank verbindest.
 ---
-
-# Directus ausführen
 
 ## Einführung
 

@@ -1,9 +1,8 @@
 ---
+title: Listmonk ausführen
 sidebar_label: Listmonk
 description: Erfahre, wie du Listmonk in einer containerisierten Umgebung einrichtest und ausführst
 ---
-
-# Listmonk ausführen
 
 ## Einführung
 

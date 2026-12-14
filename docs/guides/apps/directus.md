@@ -1,9 +1,8 @@
 ---
+title: Running Directus
 sidebar_label: Directus
 description: Learn how to run the open-source platform Directus in a containerized environment and connect it to a database.
 ---
-
-# Running Directus
 
 ## Introduction
 

@@ -1,9 +1,8 @@
 ---
+title: Running Open WebUI
 sidebar_label: Open WebUI
 description: Learn how to set up and run Open WebUI in a containerized environment
 ---
-
-# Running Open WebUI
 
 ## Introduction
 

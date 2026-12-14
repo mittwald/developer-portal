@@ -1,9 +1,8 @@
 ---
+title: Running Listmonk
 sidebar_label: Listmonk
 description: Learn how to set up and run Listmonk in a containerized environment
 ---
-
-# Running Listmonk
 
 ## Introduction
 

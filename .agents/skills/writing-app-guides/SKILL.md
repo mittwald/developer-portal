@@ -28,31 +28,28 @@ Deployment guides must include the following front matter properties:
 
 ```yaml
 ---
+title: Running App Name
 sidebar_label: App Name
 description: Learn how to set up and run [App Name] in a containerized environment
 ---
 ```
 
+- **title**: Use "Running [App Name]" for standard deployment guides (e.g. "Running Directus"), or
+  a descriptive title for migration/specialized guides (e.g. "Running a Node.js App in a
+  Container – Migration Guide"). Do not add a markdown H1 heading (see the `writing-documentation`
+  skill).
 - **sidebar_label**: Use the application name (e.g. "Directus", "Collabora") or a short action
   phrase for migration guides (e.g. "Migrate Node.js App to Container")
 - **description**: Start with "Learn how to..." or "Step-by-step guide for..." followed by the main
   action
-- Do NOT include a `title` field in the front matter; use a markdown H1 heading instead
 
 ## Document structure
 
 App deployment guides should follow this structure:
 
-### 1. Title (H1)
+### 1. Title
 
-Use "Running [App Name]" for standard deployment guides, or a descriptive title for
-migration/specialized guides:
-
-```markdown
-# Running Directus
-
-# Running a Node.js App in a Container – Migration Guide
-```
+Set in the front matter (see above).
 
 ### 2. Introduction section
 
