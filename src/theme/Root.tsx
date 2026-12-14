@@ -1,10 +1,5 @@
-import React, { PropsWithChildren, useEffect } from "react";
-import {
-  createInstance,
-  MatomoProvider,
-  useMatomo,
-} from "@datapunt/matomo-tracker-react";
-import { useHistory, useLocation } from "@docusaurus/router";
+import React, { PropsWithChildren } from "react";
+import { useHistory } from "@docusaurus/router";
 import { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {
@@ -47,58 +42,16 @@ function FlowIntlProvider({ children }: PropsWithChildren<{}>) {
   return <IntlProvider locale={i18n.currentLocale}>{children}</IntlProvider>;
 }
 
-function PageViewTracker({ children }: PropsWithChildren<{}>) {
-  const { trackPageView } = useMatomo();
-  const location = useLocation();
-
-  useEffect(() => {
-    if (window?.location?.hostname !== "developer.mittwald.de") {
-      // Don't track page views on non-production hosts, to avoid polluting analytics
-      return;
-    }
-
-    // Strip the language prefix from the URL; this allows us to track page
-    // views for both languages under the same URL in Matomo, while still
-    // distinguishing between them using a custom dimension.
-    trackPageView({
-      href:
-        "https://developer.mittwald.de" +
-        location.pathname.replace(/^\/de/, ""),
-      customDimensions: [
-        {
-          id: 1, // language
-          value: location.pathname.startsWith("/de") ? "de" : "en",
-        },
-      ],
-    });
-  }, [location]);
-
-  return children;
-}
-
 export default function Root({ children }: PropsWithChildren<{}>) {
-  const matomoInstance = createInstance({
-    urlBase: "https://developer.mittwald.de/stats/",
-    siteId: 1,
-    configurations: {
-      disableCookies: true,
-      setSecureCookie: true,
-    },
-  });
-
   return (
-    <MatomoProvider value={matomoInstance}>
-      <PageViewTracker>
-        <FlowIntlProvider>
-          {/* FontAwesome Pro icons like on flow.mittwald.de; without them
-              installed, proIconSet is undefined and Flow keeps its default
-              icons (see docusaurus.config.ts) */}
-          <IconSetProvider set={proIconSet}>
-            <IconMasks />
-            <FlowRouterProvider>{children}</FlowRouterProvider>
-          </IconSetProvider>
-        </FlowIntlProvider>
-      </PageViewTracker>
-    </MatomoProvider>
+    <FlowIntlProvider>
+      {/* FontAwesome Pro icons like on flow.mittwald.de; without them
+          installed, proIconSet is undefined and Flow keeps its default
+          icons (see docusaurus.config.ts) */}
+      <IconSetProvider set={proIconSet}>
+        <IconMasks />
+        <FlowRouterProvider>{children}</FlowRouterProvider>
+      </IconSetProvider>
+    </FlowIntlProvider>
   );
 }
