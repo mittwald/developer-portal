@@ -14,6 +14,9 @@ documentation:
   `docs/api/howtos`
 - [`writing-app-guides`](.agents/skills/writing-app-guides/SKILL.md) — app and database deployment
   guides in `docs/guides/apps` and `docs/platform/databases`
+- [`writing-app-task-guides`](.agents/skills/writing-app-task-guides/SKILL.md) — app overview
+  pages, integration, local development and operations guides in app folders under
+  `docs/guides/apps/<app>/`
 - [`extending-api-reference`](.agents/skills/extending-api-reference/SKILL.md) — how the
   generated API reference is built and extended via `generator/overlays` (YAML overlays,
   description and example overrides, tag index pages)

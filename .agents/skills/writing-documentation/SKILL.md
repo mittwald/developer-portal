@@ -16,6 +16,8 @@ More specific skills build on top of this one:
 
 - API guides under `docs/api/howtos` — see the `writing-api-guides` skill
 - App and database deployment guides — see the `writing-app-guides` skill
+- App overview pages, integration and operations guides in app folders under `docs/guides/apps` —
+  see the `writing-app-task-guides` skill
 
 ## Language
 

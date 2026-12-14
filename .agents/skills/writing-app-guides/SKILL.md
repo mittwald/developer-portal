@@ -16,6 +16,10 @@ These guidelines apply specifically to app and database deployment guides:
 - `i18n/de/docusaurus-plugin-content-docs/**/platform/databases/*.md`,
   `i18n/de/docusaurus-plugin-content-docs/**/platform/databases/*.mdx`
 
+It also applies to "Running <App>" container deployment guides inside an application folder
+(`docs/guides/apps/<app>/`). All other pages in application folders (the app overview page,
+integration, local development and operations guides) follow the `writing-app-task-guides` skill.
+
 Follow the general `writing-documentation` skill as well.
 
 ## Front matter
