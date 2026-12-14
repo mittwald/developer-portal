@@ -33,7 +33,7 @@ Wenn du dir unsicher bist, wie das zusammenhängt, wirf einen Blick auf den [Pla
 | Du hast eine App mit einem KI-Tool gebaut (Replit, Lovable, Cursor) und willst sie live sehen | [Zero-Conf-Deployment](#zero-conf) plus die [plattformspezifischen Hinweise](/docs/v2/guides/deployment/ai_developed_apps/) |
 | Du baust bereits ein Docker-Image und pflegst eine `stack.yaml`                               | [`mittwald/deploy-container-action`](/docs/v2/guides/deployment/container-actions/#deploy-mit-deploy-container-action)      |
 | Du deployst eine PHP/Composer-Anwendung in ein Managed Hosting                                | [Deployer](/docs/v2/guides/deployment/deployer/)                                                                            |
-| Du deployst ein TYPO3- oder Neos-Projekt und nutzt bereits Surf                               | [TYPO3 Surf](/docs/v2/guides/deployment/typo3surf/)                                                                         |
+| Du deployst ein TYPO3- oder Neos-Projekt und nutzt bereits Surf                               | [TYPO3 Surf](/docs/v2/guides/apps/typo3/surf-deployment/)                                                                   |
 | Du möchtest Projekte, Apps, Datenbanken und Domains als Code verwalten                        | [Terraform](/docs/v2/guides/deployment/terraform/)                                                                          |
 
 ## Die Strategien im Detail {#strategies}
@@ -85,7 +85,7 @@ Weiterlesen: [PHP-Anwendungen mit Deployer deployen](/docs/v2/guides/deployment/
 
 Surf erfüllt denselben Zweck wie Deployer, mit Werkzeugen, die speziell auf TYPO3 und Neos zugeschnitten sind. Wenn du neu anfängst und keine starke Präferenz hast, bietet Deployer die tiefere mittwald-Integration.
 
-Weiterlesen: [PHP-Anwendungen mit TYPO3 Surf deployen](/docs/v2/guides/deployment/typo3surf/)
+Weiterlesen: [PHP-Anwendungen mit TYPO3 Surf deployen](/docs/v2/guides/apps/typo3/surf-deployment/)
 
 ### Terraform {#terraform}
 

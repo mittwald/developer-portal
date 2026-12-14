@@ -166,7 +166,7 @@ function PlatformTools() {
                 <Link href="/docs/v2/guides/deployment/deployer">
                   Deployer
                 </Link>,
-                <Link href="/docs/v2/guides/deployment/typo3surf">
+                <Link href="/docs/v2/guides/apps/typo3/surf-deployment">
                   TYPO3 Surf
                 </Link>,
                 <>
