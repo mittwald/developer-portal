@@ -69,6 +69,41 @@ const config: Config = {
   // For GitHub pages deployment, it is often '/<projectName>/'
   baseUrl: "/",
 
+  headTags: [
+    // Strip the language prefix from tracked URLs, so that page views for both
+    // languages are counted under the same URL in Umami, while still
+    // distinguishing between them using the tag. The tracker looks this
+    // function up by the name given in its `data-before-send` attribute.
+    {
+      tagName: "script",
+      attributes: {},
+      innerHTML: `window.umamiBeforeSend = function (type, payload) {
+  try {
+    var url = new URL(payload.url);
+    var isGerman = /^\\/de(\\/|$)/.test(url.pathname);
+    if (isGerman) {
+      url.pathname = url.pathname.replace(/^\\/de/, "") || "/";
+    }
+    payload.url = url.toString();
+    payload.tag = isGerman ? "de" : "en";
+  } catch (e) {}
+  return payload;
+};`,
+    },
+  ],
+
+  scripts: [
+    {
+      src: "https://compass.mittwald.de/treasure.js",
+      defer: true,
+      "data-website-id": "533619e7-7718-4aa8-b7ad-979a1d2f337d",
+      // Don't track page views on non-production hosts, to avoid polluting
+      // analytics
+      "data-domains": "developer.mittwald.de",
+      "data-before-send": "umamiBeforeSend",
+    },
+  ],
+
   future: {
     faster: {
       // Reuse compiled MDX between the client and server builds.
