@@ -1,20 +1,20 @@
 ---
 sidebar_label: Multilingual tool-calling agent
-description: Build a tool-calling agent that answers in the user's language with DeepSeek-V4.1-Flash-1017
+description: Build a tool-calling agent that answers in the user's language with DeepSeek-V4.1-Flash-1214
 title: Multilingual tool-calling agent
 ---
 
-The tool-calling agent pattern in this guide works with any chat model that supports function calling. The example uses [DeepSeek-V4.1-Flash-1017](/docs/v2/platform/aihosting/models/deepseek-v4-1-flash-1017), but you can substitute any of the following depending on cost and quality requirements:
+The tool-calling agent pattern in this guide works with any chat model that supports function calling. The example uses [DeepSeek-V4.1-Flash-1214](/docs/v2/platform/aihosting/models/deepseek-v4-1-flash-1214), but you can substitute any of the following depending on cost and quality requirements:
 
 | Model                      | Languages       | Notes                                                                                  |
 | -------------------------- | --------------- | -------------------------------------------------------------------------------------- |
-| `DeepSeek-V4.1-Flash-1017` | Not specified   | Largest model we offer, recommended for agentic work; thinking mode, vision; Testphase |
+| `DeepSeek-V4.1-Flash-1214` | Not specified   | Largest model we offer, recommended for agentic work; thinking mode, vision; Testphase |
 | `Qwen3.8-27B-NVFP4`        | Not specified   | Stable; holds up in tool loops; thinking mode, vision                                  |
 | `Qwen3.6-35B-A3B-FP8`      | 100+            | More cost-efficient; reasoning + vision                                                |
 | `Kolibri-1.1`              | German, English | Answers read like German; text only; Testphase                                         |
 | `gpt-oss-120b`             | English-centric | Best for English-only workloads                                                        |
 
-`DeepSeek-V4.1-Flash-1017` and `Kolibri-1.1` are in the [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). For production use, take `Qwen3.8-27B-NVFP4`, which has the status Stable. `Kolibri-1.1` fits when your users write German or English.
+`DeepSeek-V4.1-Flash-1214` and `Kolibri-1.1` are in the [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). For production use, take `Qwen3.8-27B-NVFP4`, which has the status Stable. `Kolibri-1.1` fits when your users write German or English.
 
 All models use the same OpenAI-compatible tool-calling API. To switch, change the `model` line and the parameter that turns thinking off, which differs between models: see the model page. Users can ask in German, French, Spanish, or any other supported language — the model understands the request, calls the right tools (defined in English), and answers in the user's language without any translation step.
 
@@ -130,7 +130,7 @@ def run_agent(user_message: str, system: str | None = None) -> str:
 
     while True:
         response = client.chat.completions.create(
-            model="DeepSeek-V4.1-Flash-1017",
+            model="DeepSeek-V4.1-Flash-1214",
             messages=messages,
             tools=tools,
             tool_choice="auto",

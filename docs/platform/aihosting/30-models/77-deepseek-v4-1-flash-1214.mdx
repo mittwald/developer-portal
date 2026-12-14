@@ -1,8 +1,8 @@
 ---
-sidebar_label: DeepSeek-V4.1-Flash-1017
-description: Detailed information on DeepSeek-V4.1-Flash-1017
-title: DeepSeek-V4.1-Flash-1017
-slug: /platform/aihosting/models/deepseek-v4-1-flash-1017
+sidebar_label: DeepSeek-V4.1-Flash-1214
+description: Detailed information on DeepSeek-V4.1-Flash-1214
+title: DeepSeek-V4.1-Flash-1214
+slug: /platform/aihosting/models/deepseek-v4-1-flash-1214
 ---
 
 import Tabs from "@theme/Tabs";
@@ -10,7 +10,7 @@ import TabItem from "@theme/TabItem";
 
 ## Description {#description}
 
-"DeepSeek-V4.1-Flash-1017" is a multimodal reasoning model by DeepSeek. It's a Mixture-of-Experts model with 552 billion parameters, of which 8 billion compute each token while it reads the prompt and 16 billion while it writes the answer. That design makes long inputs cheap to process, which is what coding agents and document work need. The context window holds about one million tokens. It's the largest model we offer and the one we recommend for coding agents and long-horizon agentic work.
+"DeepSeek-V4.1-Flash-1214" is a multimodal reasoning model by DeepSeek. It's a Mixture-of-Experts model with 552 billion parameters, of which 8 billion compute each token while it reads the prompt and 16 billion while it writes the answer. That design makes long inputs cheap to process, which is what coding agents and document work need. The context window holds about one million tokens. It's a weight update of DeepSeek-V4.1-Flash-1017 with the same architecture, size, and tokenizer, and it replaced 1017 on December 14, 2026. Requests that name `DeepSeek-V4.1-Flash-1017` as the model go to this model. Unlike 1017, it calls several tools in parallel within one turn, which cuts the number of round trips and shortens the time an agent run takes. Output length stays about the same as with 1017. It's the largest model we offer and the one we recommend for coding agents and long-horizon agentic work.
 
 This model is in the [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). We can shut it down at short notice, and its behavior and feature set can still change, so we recommend Stable or LTS models for production use.
 
@@ -62,7 +62,7 @@ client = OpenAI(
 )
 
 response = client.chat.completions.create(
-    model="DeepSeek-V4.1-Flash-1017",
+    model="DeepSeek-V4.1-Flash-1214",
     messages=[{"role": "user", "content": "Summarise this changelog entry in one sentence."}],
     temperature=1.0,
     top_p=1.0,
@@ -87,7 +87,7 @@ const client = new OpenAI({
 });
 
 const response = await client.chat.completions.create({
-  model: "DeepSeek-V4.1-Flash-1017",
+  model: "DeepSeek-V4.1-Flash-1214",
   messages: [
     {
       role: "user",
@@ -117,7 +117,7 @@ $client = OpenAI::factory()
     ->make();
 
 $response = $client->chat()->create([
-    'model' => 'DeepSeek-V4.1-Flash-1017',
+    'model' => 'DeepSeek-V4.1-Flash-1214',
     'messages' => [
         ['role' => 'user', 'content' => 'Summarise this changelog entry in one sentence.'],
     ],
@@ -169,11 +169,12 @@ DeepSeek ran its benchmarks with up to 256,000 output tokens. You don't need tha
 
 ### Coding agents {#coding-agents}
 
-DeepSeek measured this release in several agent harnesses, among them Claude Code and mini-SWE-agent. Compared with DeepSeek-V4.1-Flash it finishes agent tasks faster and with shorter output. For agents:
+DeepSeek evaluated the coding-agent benchmarks for this release with Claude Code. On Terminal-Bench 4.1, DeepSeek reports 61.1 against 39.2 for 1017, and on OSWorld V2.1 83.3 against 74.9. The model calls several tools in parallel within one turn. For agents:
 
 - Keep thinking on. `high` is the right start, `max` pays off on hard debugging.
 - Keep the default `drop_thinking`. Reasoning stays within a tool loop either way.
 - Set a step limit in the agent. Sampling parameters don't end a loop, a step limit does.
+- Let the agent run tool calls from one turn in parallel. A client that runs them one after the other still works, but loses the time gain.
 
 ### Vision (image to text) {#vision}
 
