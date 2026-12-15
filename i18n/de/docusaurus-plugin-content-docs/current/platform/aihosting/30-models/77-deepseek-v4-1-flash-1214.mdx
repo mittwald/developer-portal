@@ -9,9 +9,13 @@ import TabItem from "@theme/TabItem";
 
 ## Beschreibung {#description}
 
-„DeepSeek-V4.1-Flash-1214“ ist ein multimodales Reasoning-Modell von DeepSeek. Es ist ein Mixture-of-Experts-Modell mit 552 Milliarden Parametern. Beim Lesen des Prompts rechnen pro Token 8 Milliarden davon mit, beim Schreiben der Antwort 16 Milliarden. Dadurch sind lange Eingaben günstig zu verarbeiten, und genau die brauchen Coding-Agenten und die Arbeit mit Dokumenten. Das Kontextfenster fasst rund eine Million Token. Es ist ein Gewichts-Update von DeepSeek-V4.1-Flash-1017 mit derselben Architektur, Größe und demselben Tokenizer und hat 1017 am 14.12.2026 ersetzt. Anfragen mit `DeepSeek-V4.1-Flash-1017` als Modell landen bei diesem Modell. Anders als 1017 ruft es mehrere Tools innerhalb eines Zugs parallel auf. Das spart Umläufe, und ein Agentenlauf ist schneller fertig. Die Ausgabe bleibt etwa so lang wie bei 1017. Es ist das größte Modell in unserem Angebot und unsere Empfehlung für Coding-Agenten und lang laufende agentische Aufgaben.
+„DeepSeek-V4.1-Flash-1214“ ist ein multimodales Reasoning-Modell von DeepSeek. Es ist ein Mixture-of-Experts-Modell mit 552 Milliarden Parametern. Beim Lesen des Prompts rechnen pro Token 8 Milliarden davon mit, beim Schreiben der Antwort 16 Milliarden. Dadurch sind lange Eingaben günstig zu verarbeiten, und genau die brauchen Coding-Agenten und die Arbeit mit Dokumenten. Das Kontextfenster fasst rund eine Million Token. Es ist ein Gewichts-Update von DeepSeek-V4.1-Flash-1017 mit derselben Architektur, Größe und demselben Tokenizer und hat 1017 am 15.12.2026 ersetzt. Anders als 1017 ruft es mehrere Tools innerhalb eines Zugs parallel auf. Das spart Umläufe, und ein Agentenlauf ist schneller fertig. Die Ausgabe bleibt etwa so lang wie bei 1017. Es ist das größte Modell in unserem Angebot und unsere Empfehlung für Coding-Agenten und lang laufende agentische Aufgaben.
 
 Dieses Modell ist in der [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). Wir können es kurzfristig abschalten, und Verhalten und Funktionsumfang können sich noch ändern. Für den produktiven Einsatz empfehlen wir Modelle mit dem Status Stable oder LTS.
+
+:::info[Der alte Modellname funktioniert weiter]
+Anfragen mit `DeepSeek-V4.1-Flash-1017` als `model` landen bei DeepSeek-V4.1-Flash-1214, zum selben Preis, mit denselben Limits und Parametern. Bestehende Integrationen und API-Keys laufen ohne Änderung weiter. Stell `model` auf `DeepSeek-V4.1-Flash-1214` um, wenn du deine Integration das nächste Mal anfasst: Der alte Name kann später wegfallen, und `/v1/models` listet nur noch den neuen.
+:::
 
 Es eignet sich für und unterstützt:
 
@@ -134,7 +138,7 @@ echo $response->choices[0]->message->content;
 
 ### Reasoning über mehrere Runden {#reasoning-across-turns}
 
-Ohne Tools verwirft das Modell das Reasoning früherer Runden und behält nur das zur letzten Nutzernachricht. In einem Tool-Loop bleibt das Reasoning bis zur nächsten Nutzernachricht im Verlauf, ein Agent behält seinen Plan also über die Tool-Calls hinweg. Willst du das gesamte Reasoning behalten, schick `"drop_thinking": false` in `chat_template_kwargs`. Behaltenes Reasoning zählt zum Kontextfenster.
+Deklariert die Anfrage `tools`, behält das Modell das Reasoning aller früheren Runden, auch über Nutzernachrichten hinweg, ein Agent behält seinen Plan also. Ohne `tools` verwirft es das Reasoning früherer Runden und behält nur das seit der letzten Nutzernachricht. Willst du auch ohne `tools` das gesamte Reasoning behalten, schick `"drop_thinking": false` in `chat_template_kwargs`. Behaltenes Reasoning zählt zum Kontextfenster.
 
 ### Antwort auslesen {#reading-the-response}
 
@@ -171,7 +175,7 @@ DeepSeek hat seine Benchmarks mit bis zu 256.000 Ausgabe-Token gemacht. So viel 
 DeepSeek hat die Coding-Agenten-Benchmarks dieses Release mit Claude Code gemessen. In Terminal-Bench 4.1 meldet DeepSeek 61,1 gegenüber 39,2 bei 1017, in OSWorld V2.1 83,3 gegenüber 74,9. Das Modell ruft mehrere Tools innerhalb eines Zugs parallel auf. Für Agenten gilt:
 
 - Lass Thinking an. `high` ist ein guter Start, `max` lohnt sich bei schwerem Debugging.
-- Behalte den Standard für `drop_thinking`. Innerhalb eines Tool-Loops bleibt das Reasoning so oder so erhalten.
+- Lass `drop_thinking` weg. Mit `tools` in der Anfrage behält das Modell ohnehin das gesamte Reasoning.
 - Setz im Agenten ein Schrittlimit. Sampling-Parameter beenden keine Schleife, ein Schrittlimit schon.
 - Lass den Agenten die Tool-Calls eines Zugs parallel ausführen. Ein Client, der sie nacheinander abarbeitet, funktioniert auch, verschenkt aber den Zeitgewinn.
 
