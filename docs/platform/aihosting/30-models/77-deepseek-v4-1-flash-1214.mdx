@@ -10,13 +10,11 @@ import TabItem from "@theme/TabItem";
 
 ## Description {#description}
 
-"DeepSeek-V4.1-Flash-1214" is a multimodal reasoning model by DeepSeek. It's a Mixture-of-Experts model with 552 billion parameters, of which 8 billion compute each token while it reads the prompt and 16 billion while it writes the answer. That design makes long inputs cheap to process, which is what coding agents and document work need. The context window holds about one million tokens. It's a weight update of DeepSeek-V4.1-Flash-1017 with the same architecture, size, and tokenizer, and it replaced 1017 on December 15, 2026. Unlike 1017, it calls several tools in parallel within one turn, which cuts the number of round trips and shortens the time an agent run takes. Output length stays about the same as with 1017. It's the largest model we offer and the one we recommend for coding agents and long-horizon agentic work.
+"DeepSeek-V4.1-Flash-1214" is a multimodal reasoning model by DeepSeek. It's a Mixture-of-Experts model with 552 billion parameters, of which 8 billion compute each token while it reads the prompt and 16 billion while it writes the answer. That design makes long inputs cheap to process, which is what coding agents and document work need. The context window holds about one million tokens. It's a weight update of DeepSeek-V4.1-Flash-1017 with the same architecture, size, and tokenizer, and it replaced 1017 on December 15, 2026. It's the largest model we offer and the one we recommend for coding agents and long-horizon agentic work.
 
 This model is in the [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). We can shut it down at short notice, and its behavior and feature set can still change, so we recommend Stable or LTS models for production use.
 
-:::info[The old model name keeps working]
-Requests that name `DeepSeek-V4.1-Flash-1017` as `model` go to DeepSeek-V4.1-Flash-1214, with the same price, limits, and parameters. Existing integrations and API keys keep working without a change. Switch `model` to `DeepSeek-V4.1-Flash-1214` when you next touch your integration: the old name may go away later, and `/v1/models` lists only the new one.
-:::
+Compared with 1017, the model calls several tools in parallel within one turn. An agent needs fewer round trips and finishes sooner, while the output stays about as long as before. DeepSeek reports clear gains on agentic and coding tasks: 61.1 against 39.2 on Terminal-Bench 4.1, 46.5 against 11.3 on Terminal-Bench Science 0.1, 13.1 against 4.9 on SWE-sweep, and 83.3 against 74.9 on OSWorld V2.1. On research-level mathematics (THU-ResearchMath) it reaches 65.7 against 42.7. Price, context window, limits, and parameters stay the same. Requests that name `DeepSeek-V4.1-Flash-1017` as `model` go to this model, so existing integrations and API keys keep working without a change. Switch to `DeepSeek-V4.1-Flash-1214` when you next touch your integration: the old name may go away later.
 
 It supports and is suitable for:
 
