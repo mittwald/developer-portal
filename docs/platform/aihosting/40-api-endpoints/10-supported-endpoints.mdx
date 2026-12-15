@@ -347,3 +347,27 @@ curl -N -X POST https://llm.aihosting.mittwald.de/v1/audio/speech \
 - Without streaming, generation takes roughly a fifth of the playback time you request, and nothing arrives until it is finished
 - Voice cloning from your own reference audio is not offered on this endpoint
 - Split long texts and request the parts separately. See the [text-to-speech guide](../../examples/text-to-speech/#long-texts) for a worked example
+
+## /v1/systemone and /v1/decisions {#decisions}
+
+These two routes are for decision models such as [Clef-2](../../models/clef-2/). A decision model doesn't write text. It reads a state, such as a support ticket or a form, and answers typed questions with probabilities: yes or no (`noul`), one of several options (`choice`), or a level on a scale (`score`). It answers all questions of a request in one pass.
+
+Both routes take the same questions. `/v1/systemone` takes `questions` as an object keyed by question ID and returns `answers` in the same shape:
+
+```sh
+curl -i -X POST https://llm.aihosting.mittwald.de/v1/systemone \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $APIKEY" \
+    -d '{
+        "model": "Clef-2",
+        "state": "Customer: My parcel arrived broken and nobody answers my emails.",
+        "questions": {
+            "unhappy": {"type": "noul", "instructions": "Is the customer unhappy?"},
+            "topic": {"type": "choice", "criteria": {"delivery": null, "billing": null, "product": null}}
+        }
+    }'
+```
+
+`/v1/decisions` uses the OpenAI Decisions format: `input` instead of `state`, a list of questions, and a list of answers with `predicate`, `choice` and `score` entries. See [OpenAI Decisions format](../../models/clef-2/#openai-decisions-format) on the model page for an example.
+
+Neither route streams: `stream: true` is ignored, and all answers come back in a single response. `/v1/chat/completions` and the other text routes don't work with decision models and return `404`. The number of questions per request is limited, see [Entries per request](../deviations-and-limitations/#entries-per-request). Question types, images and further limits are described on the [Clef-2 model page](../../models/clef-2/#api-usage).

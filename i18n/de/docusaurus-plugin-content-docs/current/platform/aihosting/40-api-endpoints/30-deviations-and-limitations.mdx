@@ -24,12 +24,13 @@ Alle Modelle unterliegen zudem modellspezifischen Limitierungen. Diese umfassen 
 
 Einige Endpunkte nehmen mehrere Eingaben in einer Anfrage an. Wie viele Einträge eine einzelne Anfrage enthalten darf, ist je Modell begrenzt:
 
-| Endpunkt               | Was zählt                  | Höchstens                                                       |
-| ---------------------- | -------------------------- | --------------------------------------------------------------- |
-| `/v1/embeddings`       | Einträge in `input`        | 200 ([Qwen3-Embedding-8B](../../models/qwen3-embedding-8b/))    |
-| `/v1/rerank`           | Einträge in `documents`    | 16 ([Qwen3-VL-Reranker-2B](../../models/qwen3-vl-reranker-2b/)) |
-| `/v1/completions`      | Einträge in `prompt` × `n` | 4                                                               |
-| `/v1/chat/completions` | `n`                        | 4                                                               |
+| Endpunkt                         | Was zählt                  | Höchstens                                                       |
+| -------------------------------- | -------------------------- | --------------------------------------------------------------- |
+| `/v1/embeddings`                 | Einträge in `input`        | 200 ([Qwen3-Embedding-8B](../../models/qwen3-embedding-8b/))    |
+| `/v1/rerank`                     | Einträge in `documents`    | 16 ([Qwen3-VL-Reranker-2B](../../models/qwen3-vl-reranker-2b/)) |
+| `/v1/completions`                | Einträge in `prompt` × `n` | 4                                                               |
+| `/v1/chat/completions`           | `n`                        | 4                                                               |
+| `/v1/systemone`, `/v1/decisions` | Einträge in `questions`    | 64 ([Clef-2](../../models/clef-2/))                             |
 
 Die Grenzen gelten je Modell und können sich ändern, wenn ein Modell ersetzt wird. Eine größere Anfrage lehnt der Endpunkt mit HTTP `400` ab, mit dem Typ `invalid_request_error` und dem betroffenen Feld in `param`, zum Beispiel:
 
@@ -44,7 +45,7 @@ Die Grenzen gelten je Modell und können sich ändern, wenn ein Modell ersetzt w
 }
 ```
 
-Bei `n` und `prompt` beginnt die Meldung mit `Too many parallel generations`. Teile größere Listen auf mehrere Anfragen auf. Parallel gesendete Anfragen zählen wie jede andere Anfrage gegen das RateLimit deines Tarifs.
+Bei `n` und `prompt` beginnt die Meldung mit `Too many parallel generations`. Bei `questions` enthält sie `questions: at most 64 for this model`, und `param` ist `null`. Teile größere Listen auf mehrere Anfragen auf. Parallel gesendete Anfragen zählen wie jede andere Anfrage gegen das RateLimit deines Tarifs.
 
 ### Anfrage-Timeout {#request-timeout}
 
