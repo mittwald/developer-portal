@@ -93,6 +93,7 @@ Du kannst auch einen OpenSearch-Container mit der mittwald CLI und dem Befehl `m
 ```bash
 mw container run \
   --name opensearch \
+  --publish 9200:9200 \
   --env OPENSEARCH_JAVA_OPTS=-Xms512m\ -Xmx512m \
   --env bootstrap.memory_lock=true \
   --env cluster.name=opensearch-cluster \
@@ -106,7 +107,7 @@ mw container run \
   opensearchproject/opensearch
 ```
 
-Dieser Befehl erstellt einen neuen Container namens "opensearch" mit dem OpenSearch-Image, setzt alle notwendigen Umgebungsvariablen und mountet ein Volume für die persistente Datenspeicherung.
+Dieser Befehl erstellt einen neuen Container namens "opensearch" mit dem OpenSearch-Image, setzt alle notwendigen Umgebungsvariablen und mountet ein Volume für die persistente Datenspeicherung. `--publish 9200:9200` macht die OpenSearch-API für andere Container und Apps in deinem Projekt erreichbar; der Port wird dadurch nicht im Internet freigegeben.
 
 ### Verwendung der CLI mit `mw stack deploy` {#using-the-cli-with-mw-stack-deploy}
 
@@ -119,6 +120,8 @@ Wenn du Docker Compose bevorzugst, kannst du eine `docker-compose.yml`-Datei ers
    services:
      opensearch:
        image: opensearchproject/opensearch
+       ports:
+         - "9200:9200"
        environment:
          - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
          - bootstrap.memory_lock=true
@@ -144,18 +147,18 @@ Dieser Ansatz ist besonders nützlich, wenn du mehrere Container deployen möcht
 
 ### Zugriff auf deinen Container innerhalb deiner Hosting-Umgebung {#accessing-your-container}
 
-Sobald der Container läuft, kannst du überprüfen, ob die Instanz verfügbar ist, indem du innerhalb deiner Hosting-Umgebung, zum Beispiel in einer SSH-Sitzung, über `curl` darauf zugreifst. Das URL-Schema hängt davon ab, wie du den Container angelegt hast:
+Sobald der Container läuft, kannst du überprüfen, ob die Instanz verfügbar ist, indem du innerhalb deiner Hosting-Umgebung, zum Beispiel in einer SSH-Sitzung, über `curl` darauf zugreifst. `curl` fragt dabei nach dem Passwort des Benutzers `admin`. Das URL-Schema hängt davon ab, wie du den Container angelegt hast:
 
 - Das **Terraform-Modul** behält die Standard-TLS-Konfiguration von OpenSearch bei und liefert HTTPS mit einem selbstsignierten Zertifikat aus. Verwende `https://` und überspringe die Zertifikatsprüfung mit `-k`:
 
   ```shellsession
-  user@ssh $ curl -X GET "https://opensearch:9200" -ku admin:<password>
+  user@ssh $ curl -X GET "https://opensearch:9200" -ku admin
   ```
 
 - Die Beispiele für das **mStudio UI**, **`mw container run`** und **`mw stack deploy`** oben deaktivieren TLS mit `plugins.security.ssl.http.enabled=false`. Verwende `http://`:
 
   ```shellsession
-  user@ssh $ curl -X GET "http://opensearch:9200" -u admin:<password>
+  user@ssh $ curl -X GET "http://opensearch:9200" -u admin
   ```
 
 Du solltest eine Antwort ähnlich der folgenden erhalten:

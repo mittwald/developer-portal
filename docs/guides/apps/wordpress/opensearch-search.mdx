@@ -37,6 +37,7 @@ For WordPress, keep the following in mind:
 - **Use a strong admin password.** Replace the example password from the platform page with your own value. You need it again to connect ElasticPress.
 - **Keep the data volume** mounted at `/usr/share/opensearch/data`, so the index survives container restarts.
 - **Limit the memory** of OpenSearch with `OPENSEARCH_JAVA_OPTS` in the manual setups, and increase it if your index grows.
+- **Publish port 9200.** WordPress can only reach OpenSearch if the container publishes its API port. The Terraform module and the examples on the platform page do this; if you set up the container differently, publish port 9200 yourself (`--publish 9200:9200` or a `ports` entry). The port is only reachable within your project, not from the internet.
 - **Note the URL scheme.** The Terraform module serves OpenSearch via HTTPS with a self-signed certificate (`https://opensearch:9200`). The manual setups from the platform page disable TLS and serve plain HTTP (`http://opensearch:9200`). The [platform page](/docs/v2/platform/databases/opensearch/#accessing-your-container) shows how to test the connection for both variants.
 
 The container is reachable from your WordPress app installation under its name, because both run in the same project. The examples in this guide use the container name `opensearch`; if you chose another name, use that as the host name.
