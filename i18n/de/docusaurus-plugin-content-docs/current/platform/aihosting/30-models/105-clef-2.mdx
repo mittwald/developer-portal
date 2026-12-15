@@ -28,8 +28,8 @@ Folgende Einschränkungen gelten:
 
 - Nur über `/v1/systemone` und `/v1/decisions` zugänglich, nicht über `/v1/chat/completions`
 - Keine Textgenerierung, kein Tool-Calling, keine Konversation
-- Maximale Eingabelänge: 16.384 Token für Zustand und alle Fragen zusammen
-- Bis zu 128 Fragen pro Anfrage
+- Maximale Eingabelänge: 16.384 Token für Zustand und alle Fragen zusammen. Einen längeren Zustand kürzen wir ohne Fehlermeldung passend: Prüf `usage.input_tokens`
+- Bis zu 64 Fragen pro Anfrage
 - `choice`: bis zu 255 Optionen pro Frage. `score`: bis zu 10 Stufen pro Frage
 - Bis zu 4 Bilder pro Anfrage, als Base64-kodierte Data-URLs oder als öffentliche `http`-/`https`-URLs
 - Kein Audio und kein Video: Anfragen mit `audio` oder `videos` kommen als `400` zurück
@@ -37,13 +37,13 @@ Folgende Einschränkungen gelten:
 
 ## Fragetypen {#question-types}
 
-Jede Frage hat einen `type`, einen optionalen Text in `instructions` und `criteria`. Ohne `instructions` liest das Modell die Fragen-ID als Frage. Wähl die IDs also so, dass sie sagen, was sie fragen.
+Jede Frage hat einen `type`, einen Text in `instructions` und `criteria`. Bei `choice` und `score` ist `instructions` optional: Ohne liest das Modell die Fragen-ID als Frage. Wähl die IDs also so, dass sie sagen, was sie fragen. Eine `noul`-Frage braucht `instructions` oder `criteria`.
 
-| `type`   | Antwort                    | `criteria`                                                   | Ergebnis                                            |
-| -------- | -------------------------- | ------------------------------------------------------------ | --------------------------------------------------- |
-| `noul`   | Ja oder Nein               | Optional: Beschreibungen für `true` und `false`              | `noul`: Wahrscheinlichkeit für Ja, zwischen 0 und 1 |
-| `choice` | Eine von mehreren Optionen | Objekt: Options-ID mit Beschreibung oder `null`              | `choice`, `confidence` und alle `probabilities`     |
-| `score`  | Eine Stufe auf einer Skala | Liste der Stufenbeschreibungen, von der niedrigsten aufwärts | `score`: erwartete Stufe, dazu `probabilities`      |
+| `type`   | Antwort                    | `criteria`                                                   | Ergebnis                                                                                   |
+| -------- | -------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `noul`   | Ja oder Nein               | Optional: Beschreibungen für `true` und `false`              | `noul`: Wahrscheinlichkeit für Ja, zwischen 0 und 1, dazu `probabilities` und `confidence` |
+| `choice` | Eine von mehreren Optionen | Objekt: Options-ID mit Beschreibung oder `null`              | `choice`, `confidence` und alle `probabilities`                                            |
+| `score`  | Eine Stufe auf einer Skala | Liste der Stufenbeschreibungen, von der niedrigsten aufwärts | `score`: erwartete Stufe, dazu `probabilities`                                             |
 
 Beschreibungen in `criteria` helfen dem Modell, wenn Options-IDs kurz oder mehrdeutig sind. Fragen und Kriterien kannst du auf Deutsch schreiben: Das Modell arbeitet mit deutschen Zuständen und Fragen.
 
@@ -158,34 +158,43 @@ echo $answers['department']['choice'], ' ', $answers['outage']['noul'], PHP_EOL;
 
 ```json
 {
+  "id": "decision-bb0d0eb27df1072e",
+  "object": "structured_decision",
   "model": "Clef-2",
   "answers": {
     "department": {
       "type": "choice",
       "choice": "technical",
-      "confidence": 0.98,
-      "probabilities": { "billing": 0.02, "technical": 0.98 }
+      "confidence": 0.9759,
+      "probabilities": { "billing": 0.0241, "technical": 0.9759 }
     },
     "urgency": {
       "type": "score",
-      "score": 1.93,
-      "confidence": 0.94,
+      "score": 1.8994,
+      "confidence": 0.9239,
       "legend": { "0": "Kann warten", "1": "Diese Woche", "2": "Heute" },
-      "probabilities": { "0": 0.01, "1": 0.05, "2": 0.94 }
+      "probabilities": { "0": 0.0244, "1": 0.0517, "2": 0.9239 }
     },
-    "outage": { "type": "noul", "noul": 0.97 }
+    "outage": {
+      "type": "noul",
+      "noul": 0.9857,
+      "probabilities": { "yes": 0.9857, "no": 0.0143 },
+      "confidence": 0.9857
+    }
   },
-  "usage": { "input_tokens": 131, "output_tokens": 0 }
+  "usage": { "input_tokens": 317, "output_tokens": 0 }
 }
 ```
 
-Die Werte in diesem Beispiel sind beispielhaft. `score` ist die erwartete Stufe, eine Zahl zwischen 0 und dem höchsten Stufenindex, gewichtet mit den Wahrscheinlichkeiten. `legend` ordnet jedem Stufenindex deine Beschreibung zu. `output_tokens` ist immer 0, weil das Modell keinen Text erzeugt.
+Das ist eine echte Antwort, die Wahrscheinlichkeiten auf vier Stellen gerundet. Die Antwort enthält außerdem `created` und ein Objekt `diagnostics` für interne Prüfungen, das hier fehlt. `score` ist die erwartete Stufe, eine Zahl zwischen 0 und dem höchsten Stufenindex, gewichtet mit den Wahrscheinlichkeiten. `legend` ordnet jedem Stufenindex deine Beschreibung zu. `output_tokens` ist immer 0, weil das Modell keinen Text erzeugt.
 
 ### Bilder {#images}
 
 Häng bis zu 4 Bilder in `images` an, als Data-URLs oder als öffentliche URLs. Eine URL laden wir herunter, bevor das Modell das Bild sieht. Sie muss deshalb direkt auf die Bilddatei zeigen. Nimm im Zustand oder in der Frage Bezug auf das Bild:
 
 ```python
+import requests
+
 response = requests.post(
     "https://llm.aihosting.mittwald.de/v1/systemone",
     headers={"Authorization": "Bearer sk-your-api-key-here"},
@@ -233,6 +242,29 @@ response = requests.post(
 }
 ```
 
+Die Antwort auf diese Anfrage:
+
+```json
+{
+  "model": "Clef-2",
+  "answers": [
+    { "type": "predicate", "name": "unhappy", "probability": 0.9944 },
+    {
+      "type": "choice",
+      "name": "topic",
+      "choice": "delivery",
+      "confidence": 0.8711,
+      "probabilities": [
+        { "value": "delivery", "probability": 0.8711 },
+        { "value": "billing", "probability": 0.0053 },
+        { "value": "product", "probability": 0.1235 }
+      ]
+    }
+  ],
+  "usage": { "input_tokens": 230, "output_tokens": 0, "total_tokens": 230 }
+}
+```
+
 ## Tipps für bestimmte Aufgaben {#tips}
 
 ### Wahrscheinlichkeiten nutzen {#use-the-probabilities}
@@ -241,7 +273,7 @@ Zu jeder Antwort bekommst du die Wahrscheinlichkeiten. Du kannst also selbst ein
 
 ### Mehrere Fragen auf einmal stellen {#several-questions}
 
-Das Modell liest den Zustand einmal und beantwortet daraus alle Fragen. Fünf Fragen in einer Anfrage kosten kaum mehr als eine. Fass deshalb zusammen, was du über denselben Zustand wissen willst, statt fünf Anfragen zu schicken.
+Das Modell liest den Zustand einmal und beantwortet daraus alle Fragen. In unseren Tests dauerte eine Anfrage mit 20 Fragen so lange wie eine mit einer einzigen, nur der Text jeder Frage kommt als Eingabe-Token dazu. Fünf einzelne Anfragen lesen den Zustand fünfmal. Fass deshalb zusammen, was du über denselben Zustand wissen willst.
 
 ### Gute Kriterien schreiben {#good-criteria}
 

@@ -29,8 +29,8 @@ The following limitations apply:
 
 - Accessible only through `/v1/systemone` and `/v1/decisions`, not through `/v1/chat/completions`
 - No text generation, no tool calling, no conversation
-- Maximum input length: 16,384 tokens for the state and all questions together
-- Up to 128 questions per request
+- Maximum input length: 16,384 tokens for the state and all questions together. A longer state is shortened to fit, without an error: check `usage.input_tokens`
+- Up to 64 questions per request
 - `choice`: up to 255 options per question. `score`: up to 10 levels per question
 - Up to 4 images per request, as Base64-encoded data URLs or as public `http`/`https` URLs
 - No audio and no video: requests with `audio` or `videos` come back as a `400`
@@ -38,13 +38,13 @@ The following limitations apply:
 
 ## Question types {#question-types}
 
-Every question has a `type`, an optional `instructions` text, and `criteria`. Without `instructions`, the model reads the question ID as the question, so choose IDs that say what they ask.
+Every question has a `type`, an `instructions` text, and `criteria`. For `choice` and `score`, `instructions` is optional: without it, the model reads the question ID as the question, so choose IDs that say what they ask. A `noul` question needs `instructions` or `criteria`.
 
-| `type`   | Answers                     | `criteria`                                           | Result                                          |
-| -------- | --------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
-| `noul`   | Yes or no                   | Optional: descriptions for `true` and `false`        | `noul`: probability of yes, between 0 and 1     |
-| `choice` | One of several options      | Object: option ID mapped to a description, or `null` | `choice`, `confidence`, and all `probabilities` |
-| `score`  | A level on an ordered scale | List of level descriptions, from lowest to highest   | `score`: expected level, plus `probabilities`   |
+| `type`   | Answers                     | `criteria`                                           | Result                                                                             |
+| -------- | --------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `noul`   | Yes or no                   | Optional: descriptions for `true` and `false`        | `noul`: probability of yes, between 0 and 1, plus `probabilities` and `confidence` |
+| `choice` | One of several options      | Object: option ID mapped to a description, or `null` | `choice`, `confidence`, and all `probabilities`                                    |
+| `score`  | A level on an ordered scale | List of level descriptions, from lowest to highest   | `score`: expected level, plus `probabilities`                                      |
 
 Descriptions in `criteria` help the model when option IDs are short or ambiguous. You can write questions and criteria in German: the model works with German states and questions.
 
@@ -155,34 +155,43 @@ echo $answers['department']['choice'], ' ', $answers['outage']['noul'], PHP_EOL;
 
 ```json
 {
+  "id": "decision-bb0d0eb27df1072e",
+  "object": "structured_decision",
   "model": "Clef-2",
   "answers": {
     "department": {
       "type": "choice",
       "choice": "technical",
-      "confidence": 0.98,
-      "probabilities": { "billing": 0.02, "technical": 0.98 }
+      "confidence": 0.9844,
+      "probabilities": { "billing": 0.0156, "technical": 0.9844 }
     },
     "urgency": {
       "type": "score",
-      "score": 1.93,
-      "confidence": 0.94,
+      "score": 1.9426,
+      "confidence": 0.9523,
       "legend": { "0": "Can wait", "1": "This week", "2": "Today" },
-      "probabilities": { "0": 0.01, "1": 0.05, "2": 0.94 }
+      "probabilities": { "0": 0.0097, "1": 0.0379, "2": 0.9523 }
     },
-    "outage": { "type": "noul", "noul": 0.97 }
+    "outage": {
+      "type": "noul",
+      "noul": 0.9838,
+      "probabilities": { "yes": 0.9838, "no": 0.0162 },
+      "confidence": 0.9838
+    }
   },
-  "usage": { "input_tokens": 118, "output_tokens": 0 }
+  "usage": { "input_tokens": 300, "output_tokens": 0 }
 }
 ```
 
-The values in this example are illustrative. `score` is the expected level, a number between 0 and the highest level index, weighted by the probabilities. `legend` maps each level index back to your description. `output_tokens` is always 0, because the model doesn't generate text.
+This is a real response, with the probabilities rounded to four digits. The response also carries `created` and a `diagnostics` object for internal checks, left out here. `score` is the expected level, a number between 0 and the highest level index, weighted by the probabilities. `legend` maps each level index back to your description. `output_tokens` is always 0, because the model doesn't generate text.
 
 ### Images {#images}
 
 Add up to 4 images in `images`, as data URLs or as public URLs. We download a URL before the model sees it, so it must point directly at the image file. Refer to the image in `state` or in the question:
 
 ```python
+import requests
+
 response = requests.post(
     "https://llm.aihosting.mittwald.de/v1/systemone",
     headers={"Authorization": "Bearer sk-your-api-key-here"},
@@ -230,6 +239,31 @@ response = requests.post(
 }
 ```
 
+The response for this request:
+
+```json
+{
+  "model": "Clef-2",
+  "answers": [
+    { "type": "predicate", "name": "unhappy", "probability": 0.987 },
+    {
+      "type": "choice",
+      "name": "topic",
+      "choice": "delivery",
+      "confidence": 0.5177,
+      "probabilities": [
+        { "value": "delivery", "probability": 0.5177 },
+        { "value": "billing", "probability": 0.0072 },
+        { "value": "product", "probability": 0.4751 }
+      ]
+    }
+  ],
+  "usage": { "input_tokens": 218, "output_tokens": 0, "total_tokens": 218 }
+}
+```
+
+`topic` shows why the probabilities matter: a broken parcel is about delivery and about the product, and the model splits its answer almost evenly between the two.
+
 ## Tips for specific tasks {#tips}
 
 ### Use the probabilities {#use-the-probabilities}
@@ -238,7 +272,7 @@ Every answer comes with its probabilities, so you can set your own threshold ins
 
 ### Ask several questions at once {#several-questions}
 
-The model reads the state once and answers all questions from it. Five questions in one request cost little more than one, so group what you want to know about the same state into one request instead of sending five.
+The model reads the state once and answers all questions from it. In our tests, a request with 20 questions took as long as one with a single question; only each question's own text adds input tokens. Five separate requests read the state five times, so group what you want to know about the same state into one request.
 
 ### Write good criteria {#good-criteria}
 
