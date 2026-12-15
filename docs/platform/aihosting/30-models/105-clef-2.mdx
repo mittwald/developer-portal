@@ -34,7 +34,7 @@ The following limitations apply:
 - `choice`: up to 255 options per question. `score`: up to 10 levels per question
 - Up to 4 images per request, as Base64-encoded data URLs or as public `http`/`https` URLs
 - No audio and no video: requests with `audio` or `videos` come back as a `400`
-- No streaming: all answers come back in a single response
+- No streaming: `stream: true` is ignored, and all answers come back in a single response
 
 ## Question types {#question-types}
 
@@ -44,7 +44,7 @@ Every question has a `type`, an `instructions` text, and `criteria`. For `choice
 | -------- | --------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `noul`   | Yes or no                   | Optional: descriptions for `true` and `false`        | `noul`: probability of yes, between 0 and 1, plus `probabilities` and `confidence` |
 | `choice` | One of several options      | Object: option ID mapped to a description, or `null` | `choice`, `confidence`, and all `probabilities`                                    |
-| `score`  | A level on an ordered scale | List of level descriptions, from lowest to highest   | `score`: expected level, plus `probabilities`                                      |
+| `score`  | A level on an ordered scale | List of level descriptions, from lowest to highest   | `score` (expected level), `confidence`, `legend`, and `probabilities`              |
 
 Descriptions in `criteria` help the model when option IDs are short or ambiguous. You can write questions and criteria in German: the model works with German states and questions.
 
@@ -294,7 +294,7 @@ We measured the model as we run it on 1,480 test cases from public data sets, wi
 | Review stars, 1 to 5 (Yelp)                     | 63.3%    |
 | German news topics, 9 classes (GNAD10)          | 60.0%    |
 
-Fine-grained scales such as 1 to 5 stars are harder than clear categories: neighboring levels get confused. The German news set has overlapping categories; the original weights reach the same 59 to 60% there. Answers took a median of 94 ms per request at one request at a time. Cloudflare publishes further benchmarks on the [model card](https://huggingface.co/Cloudflare/clef-2).
+Fine-grained scales such as 1 to 5 stars are harder than clear categories: neighboring levels get confused. The German news set has overlapping categories; the original weights reach the same 59 to 60% there. Answers took a median of 94 ms per request with one request at a time. Cloudflare publishes further benchmarks on the [model card](https://huggingface.co/Cloudflare/clef-2).
 
 ## Terms of use and licensing {#terms-of-use-and-licensing}
 
