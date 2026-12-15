@@ -50,7 +50,7 @@ Der Befehl macht Folgendes:
 
 1. Er erstellt einen Dump der Datenbank der App-Installation (der bei `mw ddev init` gewählten) und importiert ihn in die lokale DDEV-Datenbank. **Die lokale Datenbank wird dabei vollständig ersetzt.**
 2. Er lädt alle Dateien der App-Installation mit `rsync` herunter. Dateien, die nur lokal und nicht auf dem Server existieren, bleiben erhalten.
-3. Er schreibt eine Datei `.mw-rsync-filter`, die `wp-config.php` und `wp-config-ddev.php` von allen folgenden Pull- und Push-Vorgängen ausnimmt.
+3. Er schreibt eine Datei `.mw-rsync-filter`, die `wp-config.php` und `wp-config-ddev.php` von allen folgenden Pull- und Push-Vorgängen ausnimmt. Derzeit funktioniert das nur, wenn WordPress im Stammverzeichnis der App-Installation installiert ist, nicht in einem Unterverzeichnis ([mittwald/ddev-mittwald#20](https://github.com/mittwald/ddev-mittwald/issues/20)).
 4. Er startet das DDEV-Projekt neu und führt `wp cache flush` aus.
 
 Mit `--skip-files` oder `--skip-db` holst du nur die Datenbank oder nur die Dateien.
@@ -121,11 +121,12 @@ user@local $ ddev push mittwald
 `ddev push mittwald` ist keine Deployment-Strategie. Der Befehl macht Folgendes:
 
 - Er lädt alle lokalen Dateien mit `rsync` auf die App-Installation hoch, außer `wp-config.php` und `wp-config-ddev.php`. Dateien, die nur auf dem Server existieren, bleiben erhalten.
+- Er lädt derzeit auch das Verzeichnis `.ddev` deines Projekts hoch, das dein mittwald-API-Token in `.ddev/config.local.yaml` enthält ([mittwald/ddev-mittwald#19](https://github.com/mittwald/ddev-mittwald/issues/19)). Nutze `ddev push mittwald` nicht, bis das behoben ist.
 - Er **ersetzt die Datenbank, die als primäre Datenbank mit der App-Installation verknüpft ist,** durch deine lokale Datenbank. Das schließt die lokalen URLs aus dem Search-Replace-Schritt und alle lokal angelegten Testinhalte ein. Der Befehl verwendet immer die primäre Datenbank, auch wenn du bei `mw ddev init` mit `--database-id` eine andere Datenbank gewählt hast ([mittwald/ddev-mittwald#18](https://github.com/mittwald/ddev-mittwald/issues/18)).
 
 :::
 
-Um nur Dateien hochzuladen, nutze `ddev push mittwald --skip-db`. Wenn du die Datenbank übertragen musst, ersetze vorher die lokalen URLs durch die Produktiv-URLs und erstelle ein [Backup](/docs/v2/cli/reference/backup/) des Projekts.
+Sobald das oben genannte Problem behoben ist, kannst du mit `ddev push mittwald --skip-db` nur Dateien hochladen. Wenn du die Datenbank übertragen musst, ersetze vorher die lokalen URLs durch die Produktiv-URLs und erstelle ein [Backup](/docs/v2/cli/reference/backup/) des Projekts.
 
 ## Multisite {#multisite}
 

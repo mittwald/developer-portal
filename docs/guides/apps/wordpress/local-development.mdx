@@ -50,7 +50,7 @@ This command does the following:
 
 1. It dumps the database of the app installation (the one selected during `mw ddev init`) and imports it into the local DDEV database. **The local database is replaced completely.**
 2. It downloads all files of the app installation with `rsync`. Files that exist locally but not on the server are kept.
-3. It writes a `.mw-rsync-filter` file that excludes `wp-config.php` and `wp-config-ddev.php` from all following pulls and pushes.
+3. It writes a `.mw-rsync-filter` file that excludes `wp-config.php` and `wp-config-ddev.php` from all following pulls and pushes. Currently, this only works if WordPress is installed in the root directory of the app installation, not in a subdirectory ([mittwald/ddev-mittwald#20](https://github.com/mittwald/ddev-mittwald/issues/20)).
 4. It restarts the DDEV project and runs `wp cache flush`.
 
 Use `--skip-files` or `--skip-db` to pull only the database or only the files.
@@ -121,11 +121,12 @@ user@local $ ddev push mittwald
 `ddev push mittwald` is not a deployment strategy. It does the following:
 
 - It uploads all local files to the app installation with `rsync`, except `wp-config.php` and `wp-config-ddev.php`. Files that only exist on the server are kept.
+- It currently also uploads the `.ddev` directory of your project, which contains your mittwald API token in `.ddev/config.local.yaml` ([mittwald/ddev-mittwald#19](https://github.com/mittwald/ddev-mittwald/issues/19)). Do not use `ddev push mittwald` until this is fixed.
 - It **replaces the database that is linked to the app installation as its primary database** with your local database. This includes the local URLs from the search-replace step, and any test content you created locally. The command always uses the primary database, even if you selected another database with `--database-id` during `mw ddev init` ([mittwald/ddev-mittwald#18](https://github.com/mittwald/ddev-mittwald/issues/18)).
 
 :::
 
-To upload only files, use `ddev push mittwald --skip-db`. If you have to push the database, replace the local URLs with the production URLs first, and create a [backup](/docs/v2/cli/reference/backup/) of the project before pushing.
+Once the issue above is fixed, you can use `ddev push mittwald --skip-db` to upload only files. If you have to push the database, replace the local URLs with the production URLs first, and create a [backup](/docs/v2/cli/reference/backup/) of the project before pushing.
 
 ## Multisite {#multisite}
 
