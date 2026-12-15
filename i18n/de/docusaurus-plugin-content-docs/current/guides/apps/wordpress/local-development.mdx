@@ -38,6 +38,8 @@ user@local $ mw ddev init <app-id> --project-name my-wordpress-site
 
 Die mittwald-spezifischen Einstellungen landen in `.ddev/config.mittwald.yaml`. Führe `mw ddev init` erneut aus, wenn sich die Konfiguration deiner App-Installation ändert, zum Beispiel nach einem PHP-Update.
 
+Diese Anleitung beschreibt Version 0.1.10 oder neuer des Add-ons. `mw ddev init` installiert die aktuelle Version; in einem bestehenden Projekt aktualisierst du das Add-on mit `ddev add-on get mittwald/ddev-mittwald`.
+
 ## Dateien und Datenbank holen {#pull}
 
 Lade die Dateien und die Datenbank der Website in dein lokales Projekt:
@@ -50,22 +52,36 @@ Der Befehl macht Folgendes:
 
 1. Er erstellt einen Dump der Datenbank der App-Installation (der bei `mw ddev init` gewählten) und importiert ihn in die lokale DDEV-Datenbank. **Die lokale Datenbank wird dabei vollständig ersetzt.**
 2. Er lädt alle Dateien der App-Installation mit `rsync` herunter. Dateien, die nur lokal und nicht auf dem Server existieren, bleiben erhalten.
-3. Er schreibt eine Datei `.mw-rsync-filter`, die `wp-config.php` und `wp-config-ddev.php` von allen folgenden Pull- und Push-Vorgängen ausnimmt. Derzeit funktioniert das nur, wenn WordPress im Stammverzeichnis der App-Installation installiert ist, nicht in einem Unterverzeichnis ([mittwald/ddev-mittwald#20](https://github.com/mittwald/ddev-mittwald/issues/20)).
+3. Vor und nach dem Download schreibt er eine Datei `.mw-rsync-filter`, die auch für `ddev push mittwald` gilt. Der Filter schließt immer das Verzeichnis `.ddev` aus, und `wp-config.php` und `wp-config-ddev.php`, wenn sie lokal existieren, in jedem Verzeichnis.
 4. Er startet das DDEV-Projekt neu und führt `wp cache flush` aus.
 
 Mit `--skip-files` oder `--skip-db` holst du nur die Datenbank oder nur die Dateien.
 
-:::caution
+## Lokale WordPress-Konfiguration {#wp-config}
 
-Der **erste** Pull lädt die `wp-config.php` aus der Produktivumgebung in dein lokales Projekt, einschließlich der Zugangsdaten zur Produktivdatenbank. Damit die Website lokal funktioniert, musst du sie wie im nächsten Abschnitt beschrieben anpassen. Spätere Pull-Vorgänge überspringen diese Datei, sodass deine lokalen Änderungen erhalten bleiben.
+`mw ddev init` führt `ddev config` aus, das eine von DDEV verwaltete `wp-config.php` anlegt, wenn dein Projekt noch keine enthält. Diese Datei bindet `wp-config-ddev.php` mit den Einstellungen für deine lokale Umgebung ein: den lokalen Datenbank-Zugangsdaten sowie `WP_HOME` und `WP_SITEURL` mit der lokalen Projekt-URL. Da beide Dateien lokal existieren, lädt `ddev pull mittwald` die `wp-config.php` der Produktivumgebung nicht herunter, und die Website funktioniert lokal ohne weitere Änderungen.
 
-:::
+Einstellungen aus der `wp-config.php` der Produktivumgebung stehen lokal deshalb nicht zur Verfügung:
 
-## Lokale Datenbankkonfiguration verwenden {#wp-config}
+- **Tabellenpräfix:** DDEV verwendet das Präfix `wp_`. Nutzt deine Produktiv-Website ein anderes Präfix, konfiguriere es und starte das Projekt neu. Das Präfix findest du mit `wp config get table_prefix` in einer SSH-Sitzung auf der App-Installation heraus.
 
-DDEV erzeugt eine Datei `wp-config-ddev.php` mit den Einstellungen für deine lokale Umgebung: den lokalen Datenbank-Zugangsdaten sowie `WP_HOME` und `WP_SITEURL` mit der lokalen Projekt-URL. Da die geholte `wp-config.php` nicht von DDEV erzeugt wurde, verändert DDEV sie nicht und gibt eine Warnung aus, dass die Einstellungsdatei manuell eingebunden werden muss.
+  ```shellsession
+  user@local $ ddev config --web-environment-add=DB_PREFIX=<prefix>
+  user@local $ ddev restart
+  ```
 
-Bearbeite die `wp-config.php` in deinem lokalen Projekt:
+- **Weitere Einstellungen,** zum Beispiel Multisite-Konstanten oder Plugin-Konfiguration: Trage sie in deine lokale `wp-config.php` ein. Entferne vorher den Kommentar `#ddev-generated` am Anfang der Datei; andernfalls überschreibt DDEV die Datei möglicherweise.
+- **Persistenter Objekt-Cache:** Nutzt die Produktiv-Website einen, zum Beispiel [Redis](/docs/v2/platform/databases/redis/), versucht das geholte Drop-in `wp-content/object-cache.php`, sich mit einem Cache-Server zu verbinden, der lokal nicht konfiguriert ist. Deaktiviere den Objekt-Cache in deiner lokalen `wp-config.php`, für das Plugin Redis Object Cache mit `define( 'WP_REDIS_DISABLED', true );`.
+
+Öffne die Website im Browser:
+
+```shellsession
+user@local $ ddev launch
+```
+
+### Projekte, die bereits die Produktivkonfiguration enthalten {#wp-config-existing}
+
+Enthält dein Projekt bereits die `wp-config.php` der Produktivumgebung, zum Beispiel weil sie mit einer älteren Version des Add-ons geholt wurde, verändert DDEV sie nicht und gibt eine Warnung aus, dass die DDEV-Einstellungsdatei manuell eingebunden werden muss. Der Filter nimmt diese Datei von allen folgenden Pull- und Push-Vorgängen aus, du kannst sie also lokal anpassen:
 
 1. Kommentiere die Definitionen von `DB_NAME`, `DB_USER`, `DB_PASSWORD` und `DB_HOST` aus. Wenn die Datei auch `WP_HOME` oder `WP_SITEURL` definiert, kommentiere diese ebenfalls aus.
 2. Füge das folgende Snippet am Ende der Datei ein, vor dem Einbinden von `wp-settings.php`:
@@ -78,17 +94,7 @@ Bearbeite die `wp-config.php` in deinem lokalen Projekt:
    }
    ```
 
-`wp-config-ddev.php` wirkt nur innerhalb von DDEV, und `.mw-rsync-filter` nimmt beide Dateien von allen folgenden Pull- und Push-Vorgängen aus. Diese Änderungen bleiben also lokal, und die `wp-config.php` der Produktivumgebung ist nicht betroffen.
-
-Das Tabellenpräfix der Datenbank (`$table_prefix`) bleibt so, wie es in der geholten `wp-config.php` definiert ist, und passt damit zu den importierten Tabellen.
-
-Nutzt die Produktiv-Website einen persistenten Objekt-Cache, zum Beispiel [Redis](/docs/v2/platform/databases/redis/), zeigt die geholte Konfiguration auf einen Cache-Server, der von deinem Rechner aus nicht erreichbar ist. Deaktiviere den Objekt-Cache lokal in der `wp-config.php`, für das Plugin Redis Object Cache mit `define( 'WP_REDIS_DISABLED', true );`.
-
-Öffne die Website im Browser:
-
-```shellsession
-user@local $ ddev launch
-```
+In diesem Fall bleiben das Tabellenpräfix und alle anderen Einstellungen so, wie sie in der Produktivdatei definiert sind. Deaktiviere nur einen persistenten Objekt-Cache wie oben beschrieben.
 
 ## Produktiv-URLs ersetzen {#search-replace}
 
@@ -120,19 +126,19 @@ user@local $ ddev push mittwald
 
 `ddev push mittwald` ist keine Deployment-Strategie. Der Befehl macht Folgendes:
 
-- Er lädt alle lokalen Dateien mit `rsync` auf die App-Installation hoch, außer `wp-config.php` und `wp-config-ddev.php`. Dateien, die nur auf dem Server existieren, bleiben erhalten.
-- Er lädt derzeit auch das Verzeichnis `.ddev` deines Projekts hoch, das dein mittwald-API-Token in `.ddev/config.local.yaml` enthält ([mittwald/ddev-mittwald#19](https://github.com/mittwald/ddev-mittwald/issues/19)). Nutze `ddev push mittwald` nicht, bis das behoben ist.
-- Er **ersetzt die Datenbank, die als primäre Datenbank mit der App-Installation verknüpft ist,** durch deine lokale Datenbank. Das schließt die lokalen URLs aus dem Search-Replace-Schritt und alle lokal angelegten Testinhalte ein. Der Befehl verwendet immer die primäre Datenbank, auch wenn du bei `mw ddev init` mit `--database-id` eine andere Datenbank gewählt hast ([mittwald/ddev-mittwald#18](https://github.com/mittwald/ddev-mittwald/issues/18)).
+- Er lädt alle lokalen Dateien mit `rsync` auf die App-Installation hoch, außer dem Verzeichnis `.ddev` und deiner lokalen `wp-config.php` und `wp-config-ddev.php`. Dateien, die nur auf dem Server existieren, bleiben erhalten.
+- Er **ersetzt die Datenbank der App-Installation** (die bei `mw ddev init` gewählte) durch deine lokale Datenbank. Das schließt die lokalen URLs aus dem Search-Replace-Schritt und alle lokal angelegten Testinhalte ein.
 
 :::
 
-Sobald das oben genannte Problem behoben ist, kannst du mit `ddev push mittwald --skip-db` nur Dateien hochladen. Wenn du die Datenbank übertragen musst, ersetze vorher die lokalen URLs durch die Produktiv-URLs und erstelle ein [Backup](/docs/v2/cli/reference/backup/) des Projekts.
+Um nur Dateien hochzuladen, nutze `ddev push mittwald --skip-db`. Wenn du die Datenbank übertragen musst, ersetze vorher die lokalen URLs durch die Produktiv-URLs und erstelle ein [Backup](/docs/v2/cli/reference/backup/) des Projekts.
 
 ## Multisite {#multisite}
 
 Die mittwald-DDEV-Integration behandelt WordPress-Multisite-Netzwerke nicht gesondert. Mit den Standardwerkzeugen von DDEV und WP-CLI gehst du so vor:
 
-- **Netzwerke mit Unterverzeichnissen** funktionieren mit der oben beschriebenen Einrichtung. Ersetze die Domain mit `--network` in allen Tabellen des Netzwerks und passe `DOMAIN_CURRENT_SITE` in deiner lokalen `wp-config.php` an:
+- **Alle Netzwerke** benötigen die Multisite-Konstanten aus der `wp-config.php` der Produktivumgebung (wie `MULTISITE`, `SUBDOMAIN_INSTALL` und `DOMAIN_CURRENT_SITE`) in deiner [lokalen `wp-config.php`](#wp-config), wobei `DOMAIN_CURRENT_SITE` auf die lokale Domain gesetzt ist.
+- **Netzwerke mit Unterverzeichnissen** funktionieren mit der oben beschriebenen Einrichtung. Ersetze die Domain mit `--network` in allen Tabellen des Netzwerks:
 
   ```shellsession
   user@local $ ddev wp search-replace 'www.example.com' 'my-wordpress-site.ddev.site' --network --skip-columns=guid
@@ -142,9 +148,13 @@ Die mittwald-DDEV-Integration behandelt WordPress-Multisite-Netzwerke nicht geso
 
 ## Fehlerbehebung {#troubleshooting}
 
-### „Error establishing a database connection“ nach dem ersten Pull {#troubleshooting-database-connection}
+### WordPress zeigt nach dem Pull den Installationsbildschirm {#troubleshooting-table-prefix}
 
-Die Website verwendet noch die Zugangsdaten zur Produktivdatenbank aus der geholten `wp-config.php`. Kommentiere sie aus und binde `wp-config-ddev.php` ein, wie unter [Lokale Datenbankkonfiguration verwenden](#wp-config) beschrieben.
+Die Produktiv-Website verwendet ein anderes Tabellenpräfix als `wp_`, daher findet WordPress die importierten Tabellen nicht. Konfiguriere das Präfix wie unter [Lokale WordPress-Konfiguration](#wp-config) beschrieben.
+
+### „Error establishing a database connection“ {#troubleshooting-database-connection}
+
+Dein Projekt enthält die `wp-config.php` der Produktivumgebung, die noch die Zugangsdaten zur Produktivdatenbank verwendet. Passe sie an, wie unter [Projekte, die bereits die Produktivkonfiguration enthalten](#wp-config-existing) beschrieben.
 
 ### Die Website leitet auf die Produktiv-Domain weiter {#troubleshooting-redirect}
 
@@ -152,7 +162,7 @@ Die Website verwendet noch die Zugangsdaten zur Produktivdatenbank aus der gehol
 
 ### Die Website zeigt einen Redis- oder Objekt-Cache-Fehler {#troubleshooting-object-cache}
 
-Die geholte Objekt-Cache-Konfiguration versucht, den Cache-Server der Produktivumgebung zu erreichen. Deaktiviere den Objekt-Cache lokal, wie unter [Lokale Datenbankkonfiguration verwenden](#wp-config) beschrieben.
+Das geholte Objekt-Cache-Drop-in kann keinen Cache-Server erreichen. Dadurch schlägt auch der Schritt `wp cache flush` am Ende von `ddev pull mittwald` fehl. Deaktiviere den Objekt-Cache lokal, wie unter [Lokale WordPress-Konfiguration](#wp-config) beschrieben.
 
 ### SSH-Verbindungen schlagen mit `too many authentication failures` fehl {#troubleshooting-ssh}
 
