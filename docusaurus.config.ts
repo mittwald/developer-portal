@@ -161,6 +161,11 @@ const config: Config = {
             from: "/docs/v2/platform/aihosting/models/kolibri-1",
             to: "/docs/v2/platform/aihosting/models/kolibri-1-1",
           },
+          // DeepSeek-V4.1-Flash-1017 was replaced by DeepSeek-V4.1-Flash-1214 on 2026-12-15
+          {
+            from: "/docs/v2/platform/aihosting/models/deepseek-v4-1-flash-1017",
+            to: "/docs/v2/platform/aihosting/models/deepseek-v4-1-flash-1214",
+          },
           // cohere-transcribe-03-2026 was replaced by cohere-transcribe-2.0
           {
             from: "/docs/v2/platform/aihosting/models/cohere-transcribe-03-2026",

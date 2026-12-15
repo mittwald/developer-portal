@@ -12,21 +12,21 @@ Dieser Guide baut eine dreistufige Kaskade auf mittwald AI Hosting mit nur dem `
 | -------------- | -------------------------- | ---------------------------------------------------------- |
 | 1 — schnell    | `Qwen3.5-0.8B`             | Einfache Nachschlagefragen, Ja/Nein, kurze Faktenantworten |
 | 2 — ausgewogen | `Qwen3.6-35B-A3B-FP8`      | Mehrschrittiges Reasoning, Code, Vergleiche                |
-| 3 — Frontier   | `DeepSeek-V4.1-Flash-1017` | Komplexe Analysen, lange Dokumente, Vision                 |
+| 3 — Frontier   | `DeepSeek-V4.1-Flash-1214` | Komplexe Analysen, lange Dokumente, Vision                 |
 
 Für Stufe 3 kann je nach Workload ein beliebiges großes Modell eingesetzt werden:
 
 | Alternative für Stufe 3    | Stärken                                                           |
 | -------------------------- | ----------------------------------------------------------------- |
-| `DeepSeek-V4.1-Flash-1017` | Größtes Modell, Thinking-Modus, Vision, Coding, 1.048.576 Context |
+| `DeepSeek-V4.1-Flash-1214` | Größtes Modell, Thinking-Modus, Vision, Coding, 1.048.576 Context |
 | `Qwen3.8-27B-NVFP4`        | Stable, Thinking-Modus, Vision, Tool-Schleifen, 256.000 Context   |
 
-`DeepSeek-V4.1-Flash-1017` ist in der [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase): Wir können es kurzfristig abschalten, und Verhalten und Funktionsumfang können sich noch ändern. Wenn Stufe 3 Produktivverkehr bedient, nimm `Qwen3.8-27B-NVFP4` mit dem Status Stable.
+`DeepSeek-V4.1-Flash-1214` ist in der [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase): Wir können es kurzfristig abschalten, und Verhalten und Funktionsumfang können sich noch ändern. Wenn Stufe 3 Produktivverkehr bedient, nimm `Qwen3.8-27B-NVFP4` mit dem Status Stable.
 
-Die Modellseiten für Parameterdetails: [Qwen3.5-0.8B](/docs/v2/platform/aihosting/models/qwen3-5-0-8b), [Qwen3.6-35B-A3B-FP8](/docs/v2/platform/aihosting/models/qwen3-6-35b-a3b-fp8), [DeepSeek-V4.1-Flash-1017](/docs/v2/platform/aihosting/models/deepseek-v4-1-flash-1017), [Qwen3.8-27B-NVFP4](/docs/v2/platform/aihosting/models/qwen3-8-27b-nvfp4).
+Die Modellseiten für Parameterdetails: [Qwen3.5-0.8B](/docs/v2/platform/aihosting/models/qwen3-5-0-8b), [Qwen3.6-35B-A3B-FP8](/docs/v2/platform/aihosting/models/qwen3-6-35b-a3b-fp8), [DeepSeek-V4.1-Flash-1214](/docs/v2/platform/aihosting/models/deepseek-v4-1-flash-1214), [Qwen3.8-27B-NVFP4](/docs/v2/platform/aihosting/models/qwen3-8-27b-nvfp4).
 
 :::tip Thinking-Modus
-`DeepSeek-V4.1-Flash-1017` hat den Thinking-Modus standardmäßig aktiviert, was Latenz kostet. Für eine auf schnelle Antworten ausgelegte Kaskade schalte ihn mit `extra_body={"chat_template_kwargs": {"reasoning_effort": "none"}}` ab, siehe [Reasoning-Tiefe steuern](/docs/v2/platform/aihosting/models/deepseek-v4-1-flash-1017#reasoning-effort). Lass ihn an, wenn Anfragen der Stufe 3 von schrittweisem Reasoning profitieren. `Qwen3.8-27B-NVFP4` schaltet das Thinking stattdessen mit `"enable_thinking": False` ab, siehe [Thinking-Modus deaktivieren](/docs/v2/platform/aihosting/models/qwen3-8-27b-nvfp4#thinking-modus-deaktivieren).
+`DeepSeek-V4.1-Flash-1214` hat den Thinking-Modus standardmäßig aktiviert, was Latenz kostet. Für eine auf schnelle Antworten ausgelegte Kaskade schalte ihn mit `extra_body={"chat_template_kwargs": {"reasoning_effort": "none"}}` ab, siehe [Reasoning-Tiefe steuern](/docs/v2/platform/aihosting/models/deepseek-v4-1-flash-1214#reasoning-effort). Lass ihn an, wenn Anfragen der Stufe 3 von schrittweisem Reasoning profitieren. `Qwen3.8-27B-NVFP4` schaltet das Thinking stattdessen mit `"enable_thinking": False` ab, siehe [Thinking-Modus deaktivieren](/docs/v2/platform/aihosting/models/qwen3-8-27b-nvfp4#thinking-modus-deaktivieren).
 :::
 
 ## Einrichtung {#einrichtung}
@@ -47,12 +47,12 @@ from openai import OpenAI
 client = OpenAI(base_url="https://llm.aihosting.mittwald.de/v1")
 
 # Stufe-3-Modell je nach Workload tauschen:
-#   "DeepSeek-V4.1-Flash-1017" — größtes Modell, Thinking-Modus, Vision, 1M Context (Testphase)
+#   "DeepSeek-V4.1-Flash-1214" — größtes Modell, Thinking-Modus, Vision, 1M Context (Testphase)
 #   "Qwen3.8-27B-NVFP4"        — Stable, Thinking-Modus, Vision, 256k Context
 TIERS = {
     "simple":   "Qwen3.5-0.8B",
     "moderate": "Qwen3.6-35B-A3B-FP8",
-    "complex":  "DeepSeek-V4.1-Flash-1017",
+    "complex":  "DeepSeek-V4.1-Flash-1214",
 }
 
 CLASSIFIER_SYSTEM = """\
@@ -125,7 +125,7 @@ Erwartete Ausgabe:
   F: Schreibe eine Python-Funktion, die zwei sortierte Listen zusammenführt.
   A: def merge_sorted(a, b): ...
 
-[complex ] DeepSeek-V4.1-Flash-1017
+[complex ] DeepSeek-V4.1-Flash-1214
   F: Analysiere die Architektur-Tradeoffs zwischen event-getriebenen und Request-Res…
   A: Event-getriebene Architekturen entkoppeln Produzenten von Konsumenten…
 ```
