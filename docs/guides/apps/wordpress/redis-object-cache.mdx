@@ -68,12 +68,14 @@ Managed Redis databases on mittwald use neither authentication nor TLS, so you d
 
 You can set both when creating the database (CLI flags `--max-memory-policy` and `--no-persistent`), or change them later with <OperationLink operation="database-patch-redis-database" />. Use `--max-memory` to limit the memory the database may use.
 
+These settings apply to the whole Redis database, including all of its numbered databases. Use them only for a Redis database that holds caches, and store data that must not get lost, like PHP sessions, in a separate Redis database.
+
 ## Choose a database number {#database-number}
 
 Each Redis database provides 16 logical databases, numbered 0 to 15. Flushing the object cache, for example with `wp cache flush`, empties the **entire** logical database that WordPress uses, not only the keys of your site. Therefore:
 
 - Give every WordPress site that uses the same Redis database its own database number.
-- If you also store [PHP sessions in Redis](/docs/v2/platform/databases/redis/), do not use their database number for the object cache. The example on the Redis platform page uses database 15.
+- Do not store [PHP sessions](/docs/v2/platform/databases/redis/) in the same Redis database as the object cache, even under another database number. With the [recommended configuration](#recommended-configuration), Redis may evict sessions when memory runs low and loses them on a restart.
 
 The plugin also supports a key prefix (`WP_REDIS_PREFIX`). A prefix keeps the keys of several sites apart, but it does not protect them from being flushed together, so prefer separate database numbers.
 
@@ -116,7 +118,9 @@ On a multisite network, install and activate the plugin for the whole network wi
 user@ssh $ wp redis status
 ```
 
-The output should show `Status: Connected` and an existing drop-in. If the connection fails, the output contains a `Connection Exception` line with the error message. In the WordPress dashboard, **Settings → Redis** shows the same status and metrics about the cache.
+The output should show `Status: Connected` and a valid drop-in. In the WordPress dashboard, **Settings → Redis** shows the same status and metrics about the cache.
+
+If WordPress cannot reach Redis while the cache is enabled, it stops during startup, so neither `wp redis status` nor the dashboard can show any details. Both WP-CLI and the website show the Redis error instead. See [When Redis is not reachable](#redis-unavailable) for how to bypass the cache while you fix the connection.
 
 ## Flush the cache {#flush}
 
@@ -131,6 +135,14 @@ Flush the cache whenever data changes in the database without WordPress knowing 
 When the Redis Object Cache plugin cannot reach Redis, WordPress shows an error page instead of continuing without the cache. Version 3.1.0 removed the former option to hide Redis errors (`WP_REDIS_GRACEFUL`), because continuing without the cache could write outdated data back to the database. A Redis outage therefore takes the site down, and so does a wrong host name or a deleted Redis database.
 
 - To run the site without the object cache, for example while you fix the connection, set `define( 'WP_REDIS_DISABLED', true );` in `wp-config.php`. This bypasses the cache without removing the drop-in. `wp redis disable` removes the drop-in instead.
+- While the cache is bypassed, WordPress keeps changing the database, but the keys in Redis stay as they were, and `wp cache flush` does not reach Redis. Before you remove `WP_REDIS_DISABLED` again, flush the database number of your site directly, so that WordPress does not use outdated values afterwards:
+
+  ```shellsession
+  user@local $ mw database redis shell <database-id>
+  ```
+
+  In the Redis shell, select the database number from `WP_REDIS_DATABASE` and flush it, for example with `SELECT 0` followed by `FLUSHDB`.
+
 - To show a custom error page, create `wp-content/redis-error.php`.
 - A copy of the site, for example a staging copy created with `mw app copy`, keeps the Redis constants of the original. Change at least `WP_REDIS_DATABASE` in the copy, so that both sites don't share and flush the same cache.
 

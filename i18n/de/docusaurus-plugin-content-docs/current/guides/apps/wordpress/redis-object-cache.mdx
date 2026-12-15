@@ -68,12 +68,14 @@ Verwaltete Redis-Datenbanken bei mittwald verwenden weder Authentifizierung noch
 
 Beides kannst du beim Anlegen der Datenbank setzen (CLI-Flags `--max-memory-policy` und `--no-persistent`) oder später mit <OperationLink operation="database-patch-redis-database" /> ändern. Mit `--max-memory` begrenzt du den Speicher, den die Datenbank nutzen darf.
 
+Diese Einstellungen gelten für die gesamte Redis-Datenbank, einschließlich aller ihrer nummerierten Datenbanken. Verwende sie nur für eine Redis-Datenbank, die Caches enthält, und speichere Daten, die nicht verloren gehen dürfen, wie PHP-Sessions, in einer separaten Redis-Datenbank.
+
 ## Datenbanknummer wählen {#database-number}
 
 Jede Redis-Datenbank stellt 16 logische Datenbanken mit den Nummern 0 bis 15 bereit. Wenn du den Objekt-Cache leerst, zum Beispiel mit `wp cache flush`, wird die **gesamte** logische Datenbank geleert, die WordPress nutzt, nicht nur die Schlüssel deiner Website. Deshalb gilt:
 
 - Gib jeder WordPress-Website, die dieselbe Redis-Datenbank nutzt, eine eigene Datenbanknummer.
-- Wenn du auch [PHP-Sessions in Redis](/docs/v2/platform/databases/redis/) speicherst, verwende deren Datenbanknummer nicht für den Objekt-Cache. Das Beispiel auf der Redis-Plattformseite nutzt die Datenbank 15.
+- Speichere [PHP-Sessions](/docs/v2/platform/databases/redis/) nicht in derselben Redis-Datenbank wie den Objekt-Cache, auch nicht unter einer anderen Datenbanknummer. Mit der [empfohlenen Konfiguration](#recommended-configuration) kann Redis Sessions bei Speichermangel entfernen und verliert sie bei einem Neustart.
 
 Das Plugin unterstützt außerdem ein Schlüsselpräfix (`WP_REDIS_PREFIX`). Ein Präfix hält die Schlüssel mehrerer Websites auseinander, schützt sie aber nicht davor, gemeinsam geleert zu werden. Verwende deshalb besser getrennte Datenbanknummern.
 
@@ -116,7 +118,9 @@ In einem Multisite-Netzwerk installierst und aktivierst du das Plugin mit `wp pl
 user@ssh $ wp redis status
 ```
 
-Die Ausgabe sollte `Status: Connected` und ein vorhandenes Drop-in anzeigen. Schlägt die Verbindung fehl, enthält die Ausgabe eine Zeile `Connection Exception` mit der Fehlermeldung. Im WordPress-Dashboard zeigt **Einstellungen → Redis** denselben Status und Metriken zum Cache.
+Die Ausgabe sollte `Status: Connected` und ein gültiges Drop-in anzeigen. Im WordPress-Dashboard zeigt **Einstellungen → Redis** denselben Status und Metriken zum Cache.
+
+Kann WordPress Redis bei aktiviertem Cache nicht erreichen, bricht es bereits beim Start ab, sodass weder `wp redis status` noch das Dashboard Details anzeigen können. WP-CLI und die Website zeigen stattdessen den Redis-Fehler. Unter [Wenn Redis nicht erreichbar ist](#redis-unavailable) erfährst du, wie du den Cache umgehst, während du die Verbindung reparierst.
 
 ## Cache leeren {#flush}
 
@@ -131,6 +135,14 @@ Leere den Cache immer dann, wenn sich Daten in der Datenbank ändern, ohne dass 
 Kann das Plugin Redis Object Cache Redis nicht erreichen, zeigt WordPress eine Fehlerseite an, statt ohne Cache weiterzuarbeiten. Version 3.1.0 hat die frühere Möglichkeit entfernt, Redis-Fehler auszublenden (`WP_REDIS_GRACEFUL`), weil das Weiterarbeiten ohne Cache veraltete Daten in die Datenbank zurückschreiben konnte. Ein Redis-Ausfall legt die Website deshalb lahm, ebenso ein falscher Hostname oder eine gelöschte Redis-Datenbank.
 
 - Um die Website ohne Objekt-Cache zu betreiben, zum Beispiel während du die Verbindung reparierst, setze `define( 'WP_REDIS_DISABLED', true );` in der `wp-config.php`. Damit wird der Cache umgangen, ohne das Drop-in zu entfernen. `wp redis disable` entfernt dagegen das Drop-in.
+- Während der Cache umgangen wird, ändert WordPress weiterhin die Datenbank, die Schlüssel in Redis bleiben aber unverändert, und `wp cache flush` erreicht Redis nicht. Bevor du `WP_REDIS_DISABLED` wieder entfernst, leere die Datenbanknummer deiner Website direkt, damit WordPress danach keine veralteten Werte verwendet:
+
+  ```shellsession
+  user@local $ mw database redis shell <database-id>
+  ```
+
+  Wähle in der Redis-Shell die Datenbanknummer aus `WP_REDIS_DATABASE` und leere sie, zum Beispiel mit `SELECT 0` gefolgt von `FLUSHDB`.
+
 - Für eine eigene Fehlerseite lege `wp-content/redis-error.php` an.
 - Eine Kopie der Website, zum Beispiel eine mit `mw app copy` angelegte Staging-Kopie, übernimmt die Redis-Konstanten des Originals. Ändere in der Kopie mindestens `WP_REDIS_DATABASE`, damit sich beide Websites nicht denselben Cache teilen und gegenseitig leeren.
 
