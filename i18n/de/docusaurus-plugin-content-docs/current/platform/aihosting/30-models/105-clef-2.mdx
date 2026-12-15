@@ -1,0 +1,270 @@
+---
+sidebar_label: Clef-2
+description: Detaillierte Informationen zu Clef-2
+title: Clef-2
+---
+
+import Tabs from "@theme/Tabs";
+import TabItem from "@theme/TabItem";
+
+## Beschreibung {#description}
+
+„Clef-2“ ist ein multimodales Entscheidungsmodell von Cloudflare. Du schickst ihm einen Zustand, etwa ein Support-Ticket, eine Rechnung als JSON oder ein Foto, zusammen mit typisierten Fragen zu diesem Zustand. Zurück bekommst du für jede Frage eine Wahrscheinlichkeit pro erlaubter Antwort, berechnet in einem einzigen Durchlauf über die Eingabe. Das Modell schreibt keinen Text. Es gibt also keine Antwort, die du parsen musst, und keine Ausgabe, die vom Format abweicht. Eine Anfrage mit mehreren Fragen dauert etwa so lange wie eine mit einer einzigen.
+
+Clef-2 baut auf Qwen4-35B-A3B samt Vision-Encoder auf. Dazu kommt ein Kopf, der die Optionen aller Fragen gemeinsam bewertet. Wir betreiben die gerouteten Experten in FP8 und alle anderen Teile des Modells unverändert. Auf unserer Hardware hat das gegenüber den originalen BF16-Gewichten 1,4 % der Entscheidungen in unserem Testsatz verändert, ohne dass sich die Trefferquote insgesamt geändert hat.
+
+Dieses Modell ist in der [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). Wir können es kurzfristig abschalten, und Verhalten und Funktionsumfang können sich noch ändern. Für den produktiven Einsatz empfehlen wir Modelle mit dem Status Stable oder LTS.
+
+Geeignet für und unterstützt:
+
+- Routing und Triage: Welches Team bekommt ein Ticket, wie dringend ist es, ist ein Dienst ausgefallen?
+- Klassifikation von Anliegen und Themen, auch mit vielen Klassen (77 Anliegen in BANKING77)
+- Ja/Nein-Prüfungen auf Dokumenten, Formulardaten und Agenten-Traces, etwa „Ist die Rechnung überfällig?“
+- Bewertungen auf einer Skala, die du selbst festlegst, etwa Stimmung oder Schweregrad
+- Entscheidungen über Bilder, etwa „Ist die Summe auf dem Beleg lesbar?“ oder „Welches Gericht ist zu sehen?“
+- Vorfilter vor einem großen Sprachmodell: Einfache Fälle günstig beantworten und nur die unklaren weiterreichen
+
+Folgende Einschränkungen gelten:
+
+- Nur über `/v1/systemone` und `/v1/decisions` zugänglich, nicht über `/v1/chat/completions`
+- Keine Textgenerierung, kein Tool-Calling, keine Konversation
+- Maximale Eingabelänge: 16.384 Token für Zustand und alle Fragen zusammen
+- Bis zu 128 Fragen pro Anfrage
+- `choice`: bis zu 255 Optionen pro Frage. `score`: bis zu 10 Stufen pro Frage
+- Bis zu 4 Bilder pro Anfrage, als Base64-kodierte Data-URLs oder als öffentliche `http`-/`https`-URLs
+- Kein Audio und kein Video: Anfragen mit `audio` oder `videos` kommen als `400` zurück
+- Kein Streaming: Alle Antworten kommen in einer einzigen Antwort zurück
+
+## Fragetypen {#question-types}
+
+Jede Frage hat einen `type`, einen optionalen Text in `instructions` und `criteria`. Ohne `instructions` liest das Modell die Fragen-ID als Frage. Wähl die IDs also so, dass sie sagen, was sie fragen.
+
+| `type`   | Antwort                    | `criteria`                                                   | Ergebnis                                            |
+| -------- | -------------------------- | ------------------------------------------------------------ | --------------------------------------------------- |
+| `noul`   | Ja oder Nein               | Optional: Beschreibungen für `true` und `false`              | `noul`: Wahrscheinlichkeit für Ja, zwischen 0 und 1 |
+| `choice` | Eine von mehreren Optionen | Objekt: Options-ID mit Beschreibung oder `null`              | `choice`, `confidence` und alle `probabilities`     |
+| `score`  | Eine Stufe auf einer Skala | Liste der Stufenbeschreibungen, von der niedrigsten aufwärts | `score`: erwartete Stufe, dazu `probabilities`      |
+
+Beschreibungen in `criteria` helfen dem Modell, wenn Options-IDs kurz oder mehrdeutig sind. Fragen und Kriterien kannst du auf Deutsch schreiben: Das Modell arbeitet mit deutschen Zuständen und Fragen.
+
+## API-Nutzung {#api-usage}
+
+Schick eine `POST`-Anfrage an `/v1/systemone`. Diese Anfrage stellt drei Fragen zu einem Support-Ticket:
+
+<Tabs groupId="language">
+  <TabItem value="python" label="Python">
+
+```python
+import requests
+
+response = requests.post(
+    "https://llm.aihosting.mittwald.de/v1/systemone",
+    headers={"Authorization": "Bearer sk-your-api-key-here"},
+    json={
+        "model": "Clef-2",
+        "state": "Seit heute Morgen bricht der Checkout mit einem Fehler ab, Bestellungen gehen nicht durch.",
+        "questions": {
+            "department": {
+                "type": "choice",
+                "instructions": "Welches Team soll die Nachricht bearbeiten?",
+                "criteria": {"billing": "Zahlungen oder Rechnungen", "technical": "Fehler oder Ausfälle"},
+            },
+            "urgency": {"type": "score", "criteria": ["Kann warten", "Diese Woche", "Heute"]},
+            "outage": {"type": "noul", "instructions": "Ist ein Dienst ausgefallen?"},
+        },
+    },
+    timeout=30,
+)
+response.raise_for_status()
+
+answers = response.json()["answers"]
+print(answers["department"]["choice"], answers["outage"]["noul"])
+```
+
+  </TabItem>
+  <TabItem value="javascript" label="JavaScript">
+
+```ts
+const response = await fetch("https://llm.aihosting.mittwald.de/v1/systemone", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: "Bearer sk-your-api-key-here",
+  },
+  body: JSON.stringify({
+    model: "Clef-2",
+    state:
+      "Seit heute Morgen bricht der Checkout mit einem Fehler ab, Bestellungen gehen nicht durch.",
+    questions: {
+      department: {
+        type: "choice",
+        instructions: "Welches Team soll die Nachricht bearbeiten?",
+        criteria: {
+          billing: "Zahlungen oder Rechnungen",
+          technical: "Fehler oder Ausfälle",
+        },
+      },
+      urgency: {
+        type: "score",
+        criteria: ["Kann warten", "Diese Woche", "Heute"],
+      },
+      outage: { type: "noul", instructions: "Ist ein Dienst ausgefallen?" },
+    },
+  }),
+});
+
+const { answers } = await response.json();
+console.log(answers.department.choice, answers.outage.noul);
+```
+
+  </TabItem>
+  <TabItem value="php" label="PHP">
+
+```php
+<?php
+// composer require guzzlehttp/guzzle
+
+$client = new GuzzleHttp\Client(['base_uri' => 'https://llm.aihosting.mittwald.de/v1/']);
+
+$response = $client->post('systemone', [
+    'headers' => ['Authorization' => 'Bearer sk-your-api-key-here'],
+    'json' => [
+        'model' => 'Clef-2',
+        'state' => 'Seit heute Morgen bricht der Checkout mit einem Fehler ab, Bestellungen gehen nicht durch.',
+        'questions' => [
+            'department' => [
+                'type' => 'choice',
+                'instructions' => 'Welches Team soll die Nachricht bearbeiten?',
+                'criteria' => ['billing' => 'Zahlungen oder Rechnungen', 'technical' => 'Fehler oder Ausfälle'],
+            ],
+            'urgency' => ['type' => 'score', 'criteria' => ['Kann warten', 'Diese Woche', 'Heute']],
+            'outage' => ['type' => 'noul', 'instructions' => 'Ist ein Dienst ausgefallen?'],
+        ],
+    ],
+]);
+
+$answers = json_decode($response->getBody(), true)['answers'];
+echo $answers['department']['choice'], ' ', $answers['outage']['noul'], PHP_EOL;
+```
+
+  </TabItem>
+</Tabs>
+
+`state` kann auch ein JSON-Objekt sein, etwa eine Datenbankzeile oder ein abgeschicktes Formular. Das Modell liest Schlüssel und Werte so, wie sie sind.
+
+### Antwortformat {#response-format}
+
+`answers` enthält pro Frage einen Eintrag, unter derselben ID wie in der Anfrage:
+
+```json
+{
+  "model": "Clef-2",
+  "answers": {
+    "department": {
+      "type": "choice",
+      "choice": "technical",
+      "confidence": 0.98,
+      "probabilities": { "billing": 0.02, "technical": 0.98 }
+    },
+    "urgency": {
+      "type": "score",
+      "score": 1.93,
+      "confidence": 0.94,
+      "legend": { "0": "Kann warten", "1": "Diese Woche", "2": "Heute" },
+      "probabilities": { "0": 0.01, "1": 0.05, "2": 0.94 }
+    },
+    "outage": { "type": "noul", "noul": 0.97 }
+  },
+  "usage": { "input_tokens": 131, "output_tokens": 0 }
+}
+```
+
+Die Werte in diesem Beispiel sind beispielhaft. `score` ist die erwartete Stufe, eine Zahl zwischen 0 und dem höchsten Stufenindex, gewichtet mit den Wahrscheinlichkeiten. `legend` ordnet jedem Stufenindex deine Beschreibung zu. `output_tokens` ist immer 0, weil das Modell keinen Text erzeugt.
+
+### Bilder {#images}
+
+Häng bis zu 4 Bilder in `images` an, als Data-URLs oder als öffentliche URLs. Eine URL laden wir herunter, bevor das Modell das Bild sieht. Sie muss deshalb direkt auf die Bilddatei zeigen. Nimm im Zustand oder in der Frage Bezug auf das Bild:
+
+```python
+response = requests.post(
+    "https://llm.aihosting.mittwald.de/v1/systemone",
+    headers={"Authorization": "Bearer sk-your-api-key-here"},
+    json={
+        "model": "Clef-2",
+        "state": "Ein Kundenfoto aus einer Restaurantbewertung.",
+        "images": ["https://example.com/photos/dish-1234.jpg"],
+        "questions": {
+            "dish": {
+                "type": "choice",
+                "instructions": "Welches Gericht ist zu sehen?",
+                "criteria": {"pizza": None, "ramen": None, "salad": None},
+            },
+        },
+    },
+    timeout=30,
+)
+```
+
+### OpenAI-Decisions-Format {#openai-decisions-format}
+
+`/v1/decisions` nimmt dieselben Entscheidungen im Format von OpenAI an: `input` statt `state` (ein String oder eine Liste von Nachrichten mit `input_text`- und `input_image`-Teilen) und `questions` als Liste. Die Fragetypen heißen dort `predicate` (Ja/Nein), `choice` mit `choices` und `score` mit `levels`. Die Antworten kommen als Liste in der Reihenfolge der Fragen zurück. Nimm diese Route, wenn dein Client das Format schon spricht, sonst `/v1/systemone`.
+
+```json
+{
+  "model": "Clef-2",
+  "input": "Das Paket kam kaputt an, und der Support hat nie geantwortet.",
+  "questions": [
+    {
+      "type": "predicate",
+      "name": "unhappy",
+      "instructions": "Ist der Kunde unzufrieden?"
+    },
+    {
+      "type": "choice",
+      "name": "topic",
+      "instructions": "Worum geht es in der Nachricht?",
+      "choices": [
+        { "value": "delivery" },
+        { "value": "billing" },
+        { "value": "product" }
+      ]
+    }
+  ]
+}
+```
+
+## Tipps für bestimmte Aufgaben {#tips}
+
+### Wahrscheinlichkeiten nutzen {#use-the-probabilities}
+
+Zu jeder Antwort bekommst du die Wahrscheinlichkeiten. Du kannst also selbst eine Schwelle setzen, statt jeder Entscheidung zu vertrauen. Ein übliches Muster: Handle bei Antworten über einer Konfidenz, die du festlegst, etwa 0,9, und gib den Rest an einen Menschen oder an ein großes Sprachmodell weiter. Miss die Schwelle an ein paar hundert eigenen Fällen, bevor du dich darauf verlässt.
+
+### Mehrere Fragen auf einmal stellen {#several-questions}
+
+Das Modell liest den Zustand einmal und beantwortet daraus alle Fragen. Fünf Fragen in einer Anfrage kosten kaum mehr als eine. Fass deshalb zusammen, was du über denselben Zustand wissen willst, statt fünf Anfragen zu schicken.
+
+### Gute Kriterien schreiben {#good-criteria}
+
+- Gib Optionen sprechende IDs oder schreib eine Beschreibung in `criteria`. `"technical": "Fehler oder Ausfälle"` funktioniert besser als `"t": null`.
+- Formuliere Optionen so, dass sie sich ausschließen. Können zwei Optionen gleichzeitig zutreffen, stell lieber zwei `noul`-Fragen.
+- Für den Fall „nichts davon“ nimm eine eigene Option auf, etwa `"other"`.
+
+## Gemessene Qualität {#measured-quality}
+
+Wir haben das Modell so gemessen, wie wir es betreiben, an 1.480 Testfällen aus öffentlichen Datensätzen, mit dem Anteil richtiger Antworten:
+
+| Aufgabe                                           | Trefferquote |
+| ------------------------------------------------- | ------------ |
+| Anliegen von Bankkunden, 77 Klassen (BANKING77)   | 97,5 %       |
+| Ja/Nein-Fragen zu einem Text (BoolQ)              | 93,0 %       |
+| Nachrichtenthemen, drei Fragen pro Text (AG News) | 94,4 %       |
+| Gerichte auf Fotos (Food-101)                     | 96,2 %       |
+| Wissensfragen mit Auswahl (MMLU-Pro)              | 94,0 %       |
+| Sterne in Bewertungen, 1 bis 5 (Yelp)             | 63,3 %       |
+| Deutsche Nachrichtenthemen, 9 Klassen (GNAD10)    | 60,0 %       |
+
+Feine Skalen wie 1 bis 5 Sterne sind schwerer als klare Kategorien: Benachbarte Stufen werden verwechselt. Der deutsche Nachrichtensatz hat sich überschneidende Kategorien, die originalen Gewichte kommen dort auf dieselben 59 bis 60 %. Im Median kam eine Antwort nach 94 ms, bei einer Anfrage zur Zeit. Weitere Benchmarks veröffentlicht Cloudflare in der [Modellkarte](https://huggingface.co/Cloudflare/clef-2).
+
+## Nutzungsbedingungen und Lizenzhinweise {#terms-of-use-and-licensing}
+
+Das Modell wird von Cloudflare unter der [Apache 2.0-Lizenz](https://www.apache.org/licenses/LICENSE-2.0.html) bereitgestellt. Die Weiternutzung der generierten Inhalte unterliegt keinen zusätzlichen Einschränkungen.

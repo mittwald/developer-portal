@@ -1,0 +1,267 @@
+---
+sidebar_label: Clef-2
+description: Detailed information about Clef-2
+title: Clef-2
+slug: /platform/aihosting/models/clef-2
+---
+
+import Tabs from "@theme/Tabs";
+import TabItem from "@theme/TabItem";
+
+## Description {#description}
+
+"Clef-2" is a multimodal decision model by Cloudflare. You send it a state, such as a support ticket, an invoice as JSON, or a photo, together with a set of typed questions about that state. It returns a probability for every allowed answer of every question, in a single pass over the input. It doesn't write text, so there is no answer to parse and no output that drifts from the format. A request with several questions takes about as long as one with a single question.
+
+Clef-2 is built on Qwen4-35B-A3B including its vision encoder, plus a head that scores the options of all questions together. We run the routed experts in FP8 and every other part of the model unchanged. On our hardware this moved 1.4% of the decisions in our test set compared with the original BF16 weights, without a change in overall accuracy.
+
+This model is in the [Testphase](../20-access-and-usage/40-lifecycle.mdx#testphase). We can shut it down at short notice, and its behavior and feature set can still change, so we recommend Stable or LTS models for production use.
+
+It supports and is suitable for:
+
+- Routing and triage: which team gets a ticket, how urgent it is, whether a service is down
+- Intent and topic classification, also with many classes (77 intents in BANKING77)
+- Yes/no checks on documents, form data, and agent traces, such as "is the invoice overdue?"
+- Ratings on a scale you define, such as sentiment or severity
+- Decisions about images, such as "is the receipt total legible?" or "which dish is shown?"
+- Pre-filtering before a large language model: answer the easy cases cheaply and pass on only the unclear ones
+
+The following limitations apply:
+
+- Accessible only through `/v1/systemone` and `/v1/decisions`, not through `/v1/chat/completions`
+- No text generation, no tool calling, no conversation
+- Maximum input length: 16,384 tokens for the state and all questions together
+- Up to 128 questions per request
+- `choice`: up to 255 options per question. `score`: up to 10 levels per question
+- Up to 4 images per request, as Base64-encoded data URLs or as public `http`/`https` URLs
+- No audio and no video: requests with `audio` or `videos` come back as a `400`
+- No streaming: all answers come back in a single response
+
+## Question types {#question-types}
+
+Every question has a `type`, an optional `instructions` text, and `criteria`. Without `instructions`, the model reads the question ID as the question, so choose IDs that say what they ask.
+
+| `type`   | Answers                     | `criteria`                                           | Result                                          |
+| -------- | --------------------------- | ---------------------------------------------------- | ----------------------------------------------- |
+| `noul`   | Yes or no                   | Optional: descriptions for `true` and `false`        | `noul`: probability of yes, between 0 and 1     |
+| `choice` | One of several options      | Object: option ID mapped to a description, or `null` | `choice`, `confidence`, and all `probabilities` |
+| `score`  | A level on an ordered scale | List of level descriptions, from lowest to highest   | `score`: expected level, plus `probabilities`   |
+
+Descriptions in `criteria` help the model when option IDs are short or ambiguous. You can write questions and criteria in German: the model works with German states and questions.
+
+## API usage {#api-usage}
+
+Send a `POST` request to `/v1/systemone`. One request asks three questions about one support ticket:
+
+<Tabs groupId="language">
+  <TabItem value="python" label="Python">
+
+```python
+import requests
+
+response = requests.post(
+    "https://llm.aihosting.mittwald.de/v1/systemone",
+    headers={"Authorization": "Bearer sk-your-api-key-here"},
+    json={
+        "model": "Clef-2",
+        "state": "Our checkout started returning errors and orders are blocked.",
+        "questions": {
+            "department": {
+                "type": "choice",
+                "instructions": "Which team should handle the message?",
+                "criteria": {"billing": "Payments or invoices", "technical": "Bugs or outages"},
+            },
+            "urgency": {"type": "score", "criteria": ["Can wait", "This week", "Today"]},
+            "outage": {"type": "noul", "instructions": "Is a service down?"},
+        },
+    },
+    timeout=30,
+)
+response.raise_for_status()
+
+answers = response.json()["answers"]
+print(answers["department"]["choice"], answers["outage"]["noul"])
+```
+
+  </TabItem>
+  <TabItem value="javascript" label="JavaScript">
+
+```ts
+const response = await fetch("https://llm.aihosting.mittwald.de/v1/systemone", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: "Bearer sk-your-api-key-here",
+  },
+  body: JSON.stringify({
+    model: "Clef-2",
+    state: "Our checkout started returning errors and orders are blocked.",
+    questions: {
+      department: {
+        type: "choice",
+        instructions: "Which team should handle the message?",
+        criteria: {
+          billing: "Payments or invoices",
+          technical: "Bugs or outages",
+        },
+      },
+      urgency: { type: "score", criteria: ["Can wait", "This week", "Today"] },
+      outage: { type: "noul", instructions: "Is a service down?" },
+    },
+  }),
+});
+
+const { answers } = await response.json();
+console.log(answers.department.choice, answers.outage.noul);
+```
+
+  </TabItem>
+  <TabItem value="php" label="PHP">
+
+```php
+<?php
+// composer require guzzlehttp/guzzle
+
+$client = new GuzzleHttp\Client(['base_uri' => 'https://llm.aihosting.mittwald.de/v1/']);
+
+$response = $client->post('systemone', [
+    'headers' => ['Authorization' => 'Bearer sk-your-api-key-here'],
+    'json' => [
+        'model' => 'Clef-2',
+        'state' => 'Our checkout started returning errors and orders are blocked.',
+        'questions' => [
+            'department' => [
+                'type' => 'choice',
+                'instructions' => 'Which team should handle the message?',
+                'criteria' => ['billing' => 'Payments or invoices', 'technical' => 'Bugs or outages'],
+            ],
+            'urgency' => ['type' => 'score', 'criteria' => ['Can wait', 'This week', 'Today']],
+            'outage' => ['type' => 'noul', 'instructions' => 'Is a service down?'],
+        ],
+    ],
+]);
+
+$answers = json_decode($response->getBody(), true)['answers'];
+echo $answers['department']['choice'], ' ', $answers['outage']['noul'], PHP_EOL;
+```
+
+  </TabItem>
+</Tabs>
+
+`state` can also be a JSON object, such as a database row or a form submission. The model reads the keys and values as they are.
+
+### Response format {#response-format}
+
+`answers` has one entry per question, under the same ID you used in the request:
+
+```json
+{
+  "model": "Clef-2",
+  "answers": {
+    "department": {
+      "type": "choice",
+      "choice": "technical",
+      "confidence": 0.98,
+      "probabilities": { "billing": 0.02, "technical": 0.98 }
+    },
+    "urgency": {
+      "type": "score",
+      "score": 1.93,
+      "confidence": 0.94,
+      "legend": { "0": "Can wait", "1": "This week", "2": "Today" },
+      "probabilities": { "0": 0.01, "1": 0.05, "2": 0.94 }
+    },
+    "outage": { "type": "noul", "noul": 0.97 }
+  },
+  "usage": { "input_tokens": 118, "output_tokens": 0 }
+}
+```
+
+The values in this example are illustrative. `score` is the expected level, a number between 0 and the highest level index, weighted by the probabilities. `legend` maps each level index back to your description. `output_tokens` is always 0, because the model doesn't generate text.
+
+### Images {#images}
+
+Add up to 4 images in `images`, as data URLs or as public URLs. We download a URL before the model sees it, so it must point directly at the image file. Refer to the image in `state` or in the question:
+
+```python
+response = requests.post(
+    "https://llm.aihosting.mittwald.de/v1/systemone",
+    headers={"Authorization": "Bearer sk-your-api-key-here"},
+    json={
+        "model": "Clef-2",
+        "state": "A customer photo from a restaurant review.",
+        "images": ["https://example.com/photos/dish-1234.jpg"],
+        "questions": {
+            "dish": {
+                "type": "choice",
+                "instructions": "Which dish is shown?",
+                "criteria": {"pizza": None, "ramen": None, "salad": None},
+            },
+        },
+    },
+    timeout=30,
+)
+```
+
+### OpenAI Decisions format {#openai-decisions-format}
+
+`/v1/decisions` takes the same decisions in OpenAI's format: `input` instead of `state` (a string or a list of messages with `input_text` and `input_image` parts), and `questions` as a list. The question types there are `predicate` (yes/no), `choice` with `choices`, and `score` with `levels`. Answers come back as a list in the order of the questions. Use this route if your client already speaks that format, and `/v1/systemone` otherwise.
+
+```json
+{
+  "model": "Clef-2",
+  "input": "The parcel arrived broken and support never answered.",
+  "questions": [
+    {
+      "type": "predicate",
+      "name": "unhappy",
+      "instructions": "Is the customer unhappy?"
+    },
+    {
+      "type": "choice",
+      "name": "topic",
+      "instructions": "What is the message about?",
+      "choices": [
+        { "value": "delivery" },
+        { "value": "billing" },
+        { "value": "product" }
+      ]
+    }
+  ]
+}
+```
+
+## Tips for specific tasks {#tips}
+
+### Use the probabilities {#use-the-probabilities}
+
+Every answer comes with its probabilities, so you can set your own threshold instead of trusting every decision. A common pattern: act on answers above a confidence you choose, such as 0.9, and send the rest to a person or to a large language model. Measure the threshold on a few hundred of your own cases before you rely on it.
+
+### Ask several questions at once {#several-questions}
+
+The model reads the state once and answers all questions from it. Five questions in one request cost little more than one, so group what you want to know about the same state into one request instead of sending five.
+
+### Write good criteria {#good-criteria}
+
+- Give options descriptive IDs, or add a description in `criteria`. `"technical": "Bugs or outages"` works better than `"t": null`.
+- Make options exclusive. If two options can both be true, ask two `noul` questions instead.
+- For a "none of these" case, add it as an explicit option such as `"other"`.
+
+## Measured quality {#measured-quality}
+
+We measured the model as we run it on 1,480 test cases from public data sets, with the share of correct answers:
+
+| Task                                            | Accuracy |
+| ----------------------------------------------- | -------- |
+| Bank customer intents, 77 classes (BANKING77)   | 97.5%    |
+| Yes/no questions on a text (BoolQ)              | 93.0%    |
+| News topics, three questions per text (AG News) | 94.4%    |
+| Dishes in photos (Food-101)                     | 96.2%    |
+| Multiple-choice knowledge (MMLU-Pro)            | 94.0%    |
+| Review stars, 1 to 5 (Yelp)                     | 63.3%    |
+| German news topics, 9 classes (GNAD10)          | 60.0%    |
+
+Fine-grained scales such as 1 to 5 stars are harder than clear categories: neighboring levels get confused. The German news set has overlapping categories; the original weights reach the same 59 to 60% there. Answers took a median of 94 ms per request at one request at a time. Cloudflare publishes further benchmarks on the [model card](https://huggingface.co/Cloudflare/clef-2).
+
+## Terms of use and licensing {#terms-of-use-and-licensing}
+
+The model is provided by Cloudflare under the [Apache 2.0 License](https://www.apache.org/licenses/LICENSE-2.0.html), and reuse of the generated content is not subject to any additional restrictions.
