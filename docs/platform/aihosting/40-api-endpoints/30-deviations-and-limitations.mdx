@@ -24,12 +24,13 @@ All models are also subject to model-specific limitations. These always include 
 
 Some endpoints accept several inputs in one request. How many entries a single request may contain is limited per model:
 
-| Endpoint               | What counts               | At most                                                         |
-| ---------------------- | ------------------------- | --------------------------------------------------------------- |
-| `/v1/embeddings`       | entries in `input`        | 200 ([Qwen3-Embedding-8B](../../models/qwen3-embedding-8b/))    |
-| `/v1/rerank`           | entries in `documents`    | 16 ([Qwen3-VL-Reranker-2B](../../models/qwen3-vl-reranker-2b/)) |
-| `/v1/completions`      | entries in `prompt` × `n` | 4                                                               |
-| `/v1/chat/completions` | `n`                       | 4                                                               |
+| Endpoint                         | What counts               | At most                                                         |
+| -------------------------------- | ------------------------- | --------------------------------------------------------------- |
+| `/v1/embeddings`                 | entries in `input`        | 200 ([Qwen3-Embedding-8B](../../models/qwen3-embedding-8b/))    |
+| `/v1/rerank`                     | entries in `documents`    | 16 ([Qwen3-VL-Reranker-2B](../../models/qwen3-vl-reranker-2b/)) |
+| `/v1/completions`                | entries in `prompt` × `n` | 4                                                               |
+| `/v1/chat/completions`           | `n`                       | 4                                                               |
+| `/v1/systemone`, `/v1/decisions` | entries in `questions`    | 64 ([Clef-2](../../models/clef-2/))                             |
 
 The limits apply per model and can change when a model is replaced. A larger request is rejected with HTTP `400`, the type `invalid_request_error` and the affected field in `param`, for example:
 
@@ -44,7 +45,7 @@ The limits apply per model and can change when a model is replaced. A larger req
 }
 ```
 
-For `n` and `prompt`, the message starts with `Too many parallel generations`. Split larger lists into several requests. Requests you send in parallel count toward the rate limit of your tariff like any other request.
+For `n` and `prompt`, the message starts with `Too many parallel generations`. For `questions`, the message contains `questions: at most 64 for this model`, and `param` is `null`. Split larger lists into several requests. Requests you send in parallel count toward the rate limit of your tariff like any other request.
 
 ### Request timeout {#request-timeout}
 

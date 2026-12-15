@@ -347,3 +347,27 @@ curl -N -X POST https://llm.aihosting.mittwald.de/v1/audio/speech \
 - Ohne Streaming braucht die Erzeugung etwa ein Fünftel der angeforderten Abspieldauer, und vorher kommt nichts an
 - Voice-Cloning mit eigenem Referenz-Audio wird auf diesem Endpunkt nicht angeboten
 - Teile lange Texte auf und fordere die Teile einzeln an. Ein ausgearbeitetes Beispiel steht im [Text-to-Speech-Guide](../../examples/text-to-speech/#lange-texte)
+
+## /v1/systemone und /v1/decisions {#decisions}
+
+Diese beiden Routen sind für Entscheidungsmodelle wie [Clef-2](../../models/clef-2/). Ein Entscheidungsmodell schreibt keinen Text. Es liest einen Zustand, etwa ein Support-Ticket oder ein Formular, und beantwortet typisierte Fragen mit Wahrscheinlichkeiten: Ja oder Nein (`noul`), eine von mehreren Optionen (`choice`) oder eine Stufe auf einer Skala (`score`). Alle Fragen einer Anfrage beantwortet es in einem Durchgang.
+
+Beide Routen nehmen dieselben Fragen an. `/v1/systemone` erwartet `questions` als Objekt mit der Fragen-ID als Schlüssel und gibt `answers` in derselben Form zurück:
+
+```sh
+curl -i -X POST https://llm.aihosting.mittwald.de/v1/systemone \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $APIKEY" \
+    -d '{
+        "model": "Clef-2",
+        "state": "Kunde: Mein Paket kam kaputt an, und niemand antwortet auf meine E-Mails.",
+        "questions": {
+            "unhappy": {"type": "noul", "instructions": "Ist der Kunde unzufrieden?"},
+            "topic": {"type": "choice", "criteria": {"delivery": null, "billing": null, "product": null}}
+        }
+    }'
+```
+
+`/v1/decisions` nutzt das OpenAI-Decisions-Format: `input` statt `state`, eine Liste von Fragen und eine Liste von Antworten mit Einträgen vom Typ `predicate`, `choice` und `score`. Ein Beispiel steht auf der Modellseite unter [OpenAI-Decisions-Format](../../models/clef-2/#openai-decisions-format).
+
+Keine der beiden Routen streamt: `stream: true` wird ignoriert, alle Antworten kommen in einer einzigen Antwort zurück. `/v1/chat/completions` und die anderen Text-Routen funktionieren mit Entscheidungsmodellen nicht und liefern `404`. Die Zahl der Fragen pro Anfrage ist begrenzt, siehe [Einträge pro Anfrage](../deviations-and-limitations/#entries-per-request). Fragetypen, Bilder und weitere Grenzen beschreibt die [Modellseite von Clef-2](../../models/clef-2/#api-usage).
