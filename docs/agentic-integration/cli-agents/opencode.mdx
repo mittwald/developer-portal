@@ -62,6 +62,7 @@ installed.
       "settings": {
         "baseURL": "https://llm.aihosting.mittwald.de/v1"
       },
+      "discovery": { "format": "litellm" },
       "models": {
         "DeepSeek-V4.1-Flash-1214": {
           "name": "DeepSeek-V4.1-Flash-1214",
@@ -214,6 +215,27 @@ logs a warning about it. opencode 1.x doesn't understand the 2.x format, so keep
 1.x still reads in the 1.x format. opencode's
 [migration guide](https://opencode.ai/v2/docs/migrate-v1/) lists every renamed key.
 :::
+
+### Picking up new models automatically {#discovery}
+
+From version 2.6.0 on, opencode reads our model list itself. The `discovery` entry in the 2.x
+configuration above makes it request `GET /v1/models` and add every chat model we offer,
+with the context and output limits the list reports. A model we add after you wrote the
+configuration shows up without a change on your side, and a model we retire disappears.
+Embedding, reranking, audio and decision models aren't chat models, so opencode leaves them
+out. `GLM-OCR` is on the list as a chat model; the `"tools": false` declared above keeps it
+from being offered tools.
+
+The list doesn't say which models read images or reason. A model that only discovery knows
+gets tool calling and text input, without reasoning variants. Your `models` entries win over
+discovered values, so declare the models you use with images or reasoning, as above, and let
+discovery add the rest. A model you declared stays in the list after we retire it, until you
+remove it from the file.
+
+opencode loads the list in the background, a few seconds after its service starts, and
+refreshes it every 10 minutes. `opencode run --standalone` starts a fresh private server
+that can finish before the list arrives, so it only knows the models you declared.
+opencode 1.x has no model discovery.
 
 ## Verifying the connection {#verify}
 
