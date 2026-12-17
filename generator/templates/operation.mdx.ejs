@@ -18,13 +18,12 @@ import OperationHint, { OperationList } from "@site/src/components/OperationHint
 import OperationExample from "@site/src/components/OperationExample";
 import TabItem from "@theme/TabItem";
 import Translate from "@docusaurus/Translate";
-
-<% const serializedSpec = JSON.stringify(spec); -%>
+import spec from "./<%- specFileName %>";
 
 <OperationMetadata
     path="<%- urlPathWithBase _%>"
     method="<%- method _%>"
-    spec={<%- serializedSpec %>}
+    spec={spec}
     baseURL="<%- serverURL %>"
     withDescription={<%- descriptionOverridePre === undefined %>} />
 
@@ -34,18 +33,18 @@ import Translate from "@docusaurus/Translate";
 
 ## Request
 
-<OperationRequest spec={<%- serializedSpec %>} />
+<OperationRequest spec={spec} />
 
 ## Responses
 
-<OperationResponses spec={<%- serializedSpec %>} />
+<OperationResponses spec={spec} />
 
 ## <Translate id="openapi.operation.usage.title">Usage examples</Translate> {#usage-examples}
 
 <OperationUsage
     method="<%- method _%>"
     url="<%- urlPathWithBase _%>"
-    spec={<%- serializedSpec %>}
+    spec={spec}
     baseURL="<%- serverURL %>"
     withJavascript={<%- withSDKExamples %>}
     withPHP={<%- withSDKExamples %>}>
