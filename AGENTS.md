@@ -31,9 +31,16 @@ mechanism; the skills themselves are the single source of truth.
 ```bash
 npm install                    # Install all dependencies
 npm start                      # Start development server on localhost:3000
+npm run start:no-reference     # Same, without the generated API reference (much faster)
 npm run build                  # Build production release
 npm run serve                  # Serve production build locally
 ```
+
+`npm run start:no-reference` (or `SKIP_REFERENCE=1 npm start`) skips the ~630
+generated v2 reference pages and the v1 docs, and works without having run
+`npm run generate`. Use it when working on guides; links into the reference
+404 locally. It only affects `docusaurus start`: builds ignore `SKIP_REFERENCE`
+and always contain the complete reference. See `CONTRIBUTING.md` for details.
 
 ### Code Generation
 

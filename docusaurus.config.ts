@@ -10,6 +10,14 @@ import flowDarkScopePlugin from "./src/plugins/flowDarkScope";
 import sshHostKeysPlugin from "./src/plugins/sshHostKeys";
 import path from "node:path";
 import { proIconsPackage, readProIconsVersion } from "./dev/proIcons";
+import {
+  logSkipReferenceNotice,
+  skipReference,
+  skipReferenceDocsExclude,
+  skipReferencePlugin,
+} from "./dev/skipReference";
+
+logSkipReferenceNotice();
 
 function webpackCryptoFallbackPlugin() {
   return {
@@ -212,6 +220,7 @@ const config: Config = {
     proIconsPlugin,
     flowDarkScopePlugin,
     sshHostKeysPlugin,
+    ...(skipReference ? [skipReferencePlugin] : []),
     [
       "docusaurus-plugin-llms",
       {
@@ -286,6 +295,12 @@ This documentation covers:
           editUrl: "https://github.com/mittwald/developer-portal/tree/master/",
           rehypePlugins: [rehypeFlowSections],
           lastVersion: "current",
+          // SKIP_REFERENCE mode (dev server only, see dev/skipReference):
+          // without the generated API reference and the v1 docs
+          ...(skipReference && {
+            exclude: skipReferenceDocsExclude,
+            onlyIncludeVersions: ["current"],
+          }),
           versions: {
             current: {
               label: "API v2",
