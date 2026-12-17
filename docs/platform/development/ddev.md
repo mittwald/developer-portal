@@ -7,9 +7,9 @@ tags:
 description: DDEV is a local development environment for PHP applications. It provides an easy way to run PHP apps locally, facilitating development and testing.
 ---
 
-## Prerequisites
+## Prerequisites {#prerequisites}
 
-### Required tools
+### Required tools {#required-tools}
 
 Before getting started, make sure you have the necessary tools installed on your local machine:
 
@@ -18,13 +18,13 @@ Before getting started, make sure you have the necessary tools installed on your
 
 It's also recommended to have the [mittwald CLI][cli] installed, although it's optional for this setup.
 
-### Setting up SSH connectivity
+### Setting up SSH connectivity {#setting-up-ssh-connectivity}
 
 To use the `ddev pull` and `ddev push` commands, you need to set up SSH connectivity between your local machine and your mittwald app. To do this, follow the ["SSH authentication" section][cli-ssh] of the mittwald CLI documentation.
 
 Additionally, the DDEV integration with mittwald requires SSH connectivity to work correctly from within the DDEV web container. Typically, all your SSH keys are passed into the DDEV container using an SSH agent when you run `ddev auth ssh`. However, if you encounter issues like `too many authentication failures`, you may need to manually configure your SSH keys inside the DDEV container. Have a look at the ["common issues"](#common-issues) section for more information.
 
-## Setting up a DDEV environment for a mittwald project
+## Setting up a DDEV environment for a mittwald project {#setting-up-a-ddev-environment-for-a-mittwald-project}
 
 The following instructions guide you through setting up a DDEV environment for your mittwald app. You can choose between using the mittwald CLI or manually configuring your DDEV environment.
 
@@ -32,7 +32,9 @@ These instructions work both for setting up a new DDEV environment, and also for
 
 It's also up to you if you want to initialize an empty project and pull code and database from an already installed app on the server, or if you want to setup a DDEV environment for an already existing codebase on your local machine.
 
-### Using the mittwald CLI
+For a WordPress-specific walkthrough, including the `wp-config.php` setup and URL replacement after pulling a site, see [Developing WordPress locally with DDEV](/docs/v2/guides/apps/wordpress/local-development/).
+
+### Using the mittwald CLI {#using-the-mittwald-cli}
 
 If you already have the [mittwald CLI][cli] installed, you can set up a DDEV project for your mittwald app with a single command.
 
@@ -58,7 +60,7 @@ You can update your DDEV environment to match any changes in your mittwald app's
 
 :::
 
-### Manual Setup
+### Manual Setup {#manual-setup}
 
 If you don't have the mittwald CLI installed or prefer a manual approach, you can still set up a DDEV environment for your PHP app. Here's how:
 
@@ -74,9 +76,9 @@ Replace `<type>`, `<php-version>`, and `<mysql-version>` with the appropriate va
 
 During this setup, you'll be prompted for a [mittwald API token][apitoken] and your mittwald app's application ID (typically formatted as `a-xxxxx`).
 
-## Features
+## Features {#features}
 
-### Pulling and pushing your code and database
+### Pulling and pushing your code and database {#pulling-and-pushing-your-code-and-database}
 
 DDEV simplifies the process of synchronizing code and databases between your local environment and your mittwald app.
 
@@ -98,7 +100,7 @@ Be cautious when using `ddev push` as it overwrites your mittwald app's code and
 
 :::
 
-### Using the mittwald CLI
+### Using the mittwald CLI {#using-the-mittwald-cli-1}
 
 The [mittwald DDEV addon][ddev-addon] enables you to run the [mittwald CLI][cli] directly within your DDEV web container. This integration allows you to execute various mittwald CLI commands seamlessly.
 
@@ -110,9 +112,9 @@ $ ddev mw <command>
 
 Replace `<command>` with any supported command from the mittwald CLI.
 
-## Common issues
+## Common issues {#common-issues}
 
-### SSH connections fail with `too many authentication failures`
+### SSH connections fail with `too many authentication failures` {#ssh-connections-fail-with-too-many-authentication-failures}
 
 This error may occur when you have a lot of SSH key pairs configured on your local machine. In this case, the remote server may reject the connection after too many failed authentication attempts.
 
