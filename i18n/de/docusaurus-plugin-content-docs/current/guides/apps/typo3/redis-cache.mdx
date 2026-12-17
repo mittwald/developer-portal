@@ -24,7 +24,14 @@ TYPO3 speichert seine Caches standardmäßig in der MySQL-Datenbank. Caches, die
 
 Lege eine Redis-Datenbank an, wie auf der [Redis-Plattformseite](/docs/v2/platform/databases/redis/#how-do-i-create-a-redis-database) beschrieben, und notiere dir ihren Hostnamen. Die Hostnamen von Redis-Datenbanken bei mittwald folgen dem Muster `<database-name>.pg-<server-id>.db.project.host`. Verwaltete Redis-Datenbanken nehmen Verbindungen ohne Authentifizierung und ohne TLS auf dem Standard-Port 6379 an, der auch die Voreinstellung des Redis-Backends von TYPO3 ist. TYPO3 benötigt für die Verbindung also nur den Hostnamen und eine Datenbanknummer.
 
-Für eine Datenbank, die nur Caches enthält, verwende die Eviction-Policy `allkeys-lru` und deaktiviere die Persistenz (`mw database redis create --max-memory-policy allkeys-lru --no-persistent`): Alles in einem Cache lässt sich neu erzeugen, Redis darf also alte Einträge entfernen, wenn der Speicher knapp wird, und muss sie nicht auf die Festplatte schreiben. Diese Einstellungen gelten für die gesamte Redis-Datenbank. Speichere Daten, die nicht verloren gehen dürfen, wie Sessions, deshalb in einer separaten Redis-Datenbank.
+Für eine Datenbank, die nur Caches enthält, verwende die Eviction-Policy `allkeys-lru` und deaktiviere die Persistenz: Alles in einem Cache lässt sich neu erzeugen, Redis darf also alte Einträge entfernen, wenn der Speicher knapp wird, und muss sie nicht auf die Festplatte schreiben. Mit der CLI listest du die verfügbaren Versionen auf und legst eine solche Datenbank an:
+
+```shellsession
+user@local $ mw database redis versions
+user@local $ mw database redis create --description "TYPO3-Caches" --version <version> --max-memory-policy allkeys-lru --no-persistent
+```
+
+Diese Einstellungen gelten für die gesamte Redis-Datenbank. Speichere Daten, die nicht verloren gehen dürfen, wie Sessions, deshalb in einer separaten Redis-Datenbank.
 
 ## Datenbanknummer wählen {#database-number}
 

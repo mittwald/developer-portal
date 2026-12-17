@@ -25,7 +25,7 @@ The [EXT:solr](https://extensions.typo3.org/extension/solr) extension replaces t
 
 EXT:solr needs one Solr core per site language. Each core uses the configuration set (configset) and the TYPO3 Solr plugin that ship with EXT:solr, so their versions must match the EXT:solr version you install.
 
-### Using Terraform (Recommended) {#using-terraform}
+### Using Terraform {#using-terraform}
 
 Our [Solr module](https://registry.terraform.io/modules/mittwald/solr/mittwald/latest) runs the Solr container, and its [`typo3` submodule](https://registry.terraform.io/modules/mittwald/solr/mittwald/latest/submodules/typo3) prepares a core for EXT:solr. The following example creates one core per language:
 
@@ -62,9 +62,9 @@ For each core, the `typo3` submodule:
 
 Set `typo3_solr_version` to the version of EXT:solr in your project. The submodule copies the files into the container via SSH, using your mStudio user and `~/.ssh/id_rsa`; set `ssh_user` and `ssh_private_key` to use other credentials.
 
-:::note
+:::caution
 
-The `typo3` submodule currently supports EXT:solr 13 ([mittwald/terraform-mittwald-solr#7](https://github.com/mittwald/terraform-mittwald-solr/issues/7)). For EXT:solr 14, prepare the cores manually as described below.
+The `typo3` submodule currently has two limitations: it only supports EXT:solr 13 ([mittwald/terraform-mittwald-solr#7](https://github.com/mittwald/terraform-mittwald-solr/issues/7)), and Solr does not load the cores that it creates ([mittwald/terraform-mittwald-solr#8](https://github.com/mittwald/terraform-mittwald-solr/issues/8)). Until both are fixed, prepare the cores manually as described below.
 
 :::
 

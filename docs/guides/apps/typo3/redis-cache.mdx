@@ -24,7 +24,14 @@ TYPO3 stores its caches in the MySQL database by default. Caches that are read o
 
 Create a Redis database as described on the [Redis platform page](/docs/v2/platform/databases/redis/#how-do-i-create-a-redis-database), and note its host name. Host names of Redis databases on mittwald follow the pattern `<database-name>.pg-<server-id>.db.project.host`. Managed Redis databases accept connections without authentication and without TLS on the default port 6379, which is also the default of the TYPO3 Redis backend. TYPO3 therefore only needs the host name and a database number to connect.
 
-For a database that only holds caches, use the eviction policy `allkeys-lru` and disable persistence (`mw database redis create --max-memory-policy allkeys-lru --no-persistent`): everything in a cache can be regenerated, so Redis may remove old entries when it runs out of memory and does not need to write them to disk. These settings apply to the whole Redis database, so store data that must not get lost, like sessions, in a separate Redis database.
+For a database that only holds caches, use the eviction policy `allkeys-lru` and disable persistence: everything in a cache can be regenerated, so Redis may remove old entries when it runs out of memory and does not need to write them to disk. With the CLI, list the available versions and create such a database:
+
+```shellsession
+user@local $ mw database redis versions
+user@local $ mw database redis create --description "TYPO3 caches" --version <version> --max-memory-policy allkeys-lru --no-persistent
+```
+
+These settings apply to the whole Redis database, so store data that must not get lost, like sessions, in a separate Redis database.
 
 ## Choose a database number {#database-number}
 
