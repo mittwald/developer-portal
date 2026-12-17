@@ -13,9 +13,21 @@ on:
     - cron: '0 0 * * *'
 
 jobs:
-  # Build job
-  build:
+  # Builds each locale in its own job, in parallel. The German locale has no
+  # translated API reference, so it renders all reference pages a second time;
+  # building it next to the English locale instead of after it roughly halves
+  # the build time.
+  build-locale:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          # The default locale is built into build/, every other locale into
+          # build/<locale>/
+          - locale: en
+            out-dir: build
+          - locale: de
+            out-dir: build/de
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -32,20 +44,64 @@ jobs:
         uses: actions/cache@v6
         with:
           path: node_modules/.cache
-          # Save a new cache for every commit, so that the next build starts
-          # from the most recent one.
-          key: ${{ runner.os }}-docusaurus-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          # Reuse the most recent cache built with the same dependencies.
+          # Save a new cache per locale for every commit, so that the next build
+          # of the locale starts from the most recent one.
+          key: ${{ runner.os }}-docusaurus-${{ matrix.locale }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          # Reuse the most recent cache built with the same dependencies, for
+          # this locale or else from a build of all locales.
           restore-keys: |
+            ${{ runner.os }}-docusaurus-${{ matrix.locale }}-${{ hashFiles('package-lock.json') }}-
             ${{ runner.os }}-docusaurus-${{ hashFiles('package-lock.json') }}-
       - name: Generate API reference
         run: npm run generate
       - name: Build
-        run: npm run build
+        run: npm run build -- --locale ${{ matrix.locale }}
         env:
           # FontAwesome Pro icons (see dev/installProIcons.ts); without the
           # secret (e.g. in forks), the build uses Flow's default icons
           FONT_AWESOME_PACKAGE_TOKEN: ${{ secrets.FONT_AWESOME_PACKAGE_TOKEN }}
+      - name: Upload locale build
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-${{ matrix.locale }}
+          path: ${{ matrix.out-dir }}
+          retention-days: 1
+          include-hidden-files: 'true'
+
+  # Merges the locale builds into one site and tests it. Keep the job name, the
+  # "build" status check is required for pull requests.
+  build:
+    needs: build-locale
+    # A job skipped because a job it needs failed counts as passed for required
+    # status checks. Run anyway, so that a failed locale build fails this job.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check locale builds
+        if: ${{ needs.build-locale.result != 'success' }}
+        run: |
+          echo "::error::Building a locale failed (build-locale: ${{ needs.build-locale.result }})"
+          exit 1
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      # Needed for `docusaurus serve`, which the Playwright tests run
+      - name: Install dependencies
+        run: npm ci
+      - name: Download English build
+        uses: actions/download-artifact@v8
+        with:
+          name: build-en
+          path: build
+      - name: Download German build
+        uses: actions/download-artifact@v8
+        with:
+          name: build-de
+          path: build/de
       # The tests only run in Chromium (see playwright.config.ts), so only
       # Chromium is installed. The browser binaries are cached per Playwright
       # version; the system dependencies come from apt and are not cached,
