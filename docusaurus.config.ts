@@ -37,31 +37,6 @@ function processFallbackPlugin(): Plugin {
 }
 
 /*
- * Docusaurus disables chunk splitting for the server bundle. With Rspack, every
- * page chunk then gets its own copy of the modules it shares with other pages,
- * like the OpenAPI specs that `src/openapi/specs.ts` imports for OperationLink
- * and friends: the server bundle grew to about 8 GB per locale. Emitting the
- * server bundle as one chunk keeps each module in it once.
- */
-function singleServerChunkPlugin(): Plugin {
-  return {
-    name: "single-server-chunk",
-    configureWebpack(_config, isServer, { currentBundler }) {
-      if (!isServer) {
-        return {};
-      }
-      return {
-        plugins: [
-          new currentBundler.instance.optimize.LimitChunkCountPlugin({
-            maxChunks: 1,
-          }),
-        ],
-      };
-    },
-  };
-}
-
-/*
  * Flow icons render as FontAwesome Pro once `dev/installProIcons.ts` fetched
  * them (`start` and `build` run it first). Without them (a fork's PR, no
  * access to the registry), both names the Pro icons go by are swapped for the
