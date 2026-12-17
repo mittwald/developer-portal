@@ -22,15 +22,29 @@ Ein [Varnish](/docs/v2/platform/workloads/varnish/)-Caching-Proxy vor TYPO3 lief
 
 ## Varnish bereitstellen {#deploy}
 
-Richte Varnish vor deiner TYPO3-App-Installation ein, wie auf der [Plattformseite zu Caching-Proxies](/docs/v2/platform/workloads/varnish/#deployment) beschrieben. Die Beispiele dort verwenden TYPO3 als Backend-Anwendung, betreiben Varnish in einem Container namens `varnish` auf Port 80 und enthalten die Umschreibung des `Host`-Headers, die Varnish bei mittwald benötigt.
+Richte Varnish vor deiner TYPO3-App-Installation ein, wie auf der [Plattformseite zu Caching-Proxies](/docs/v2/platform/workloads/varnish/#deployment) beschrieben. Die Beispiele dort verwenden TYPO3 als Backend-Anwendung, betreiben Varnish in einem Container namens `varnish` auf Port 80 und verbinden ihn über einen internen virtuellen Host mit der App-Installation.
 
-Ergänze die VCL-Konfiguration dieser Seite für TYPO3 um Folgendes:
+Die VCL-Konfiguration für TYPO3 benötigt die folgenden Teile:
+
+- **Umschreibung des Host-Headers:** Varnish erreicht deine TYPO3-App-Installation über ihren internen virtuellen Host und muss deshalb diesen Hostnamen an das Backend senden. Behalte den ursprünglichen Hostnamen in `X-Forwarded-Host`, damit TYPO3 ihn weiterhin verwenden kann (siehe [TYPO3 den Proxy bekannt machen](#reverse-proxy)):
+
+  ```vcl
+  sub vcl_recv {
+      set req.http.X-Forwarded-Host = req.http.Host;
+  }
+
+  sub vcl_backend_fetch {
+      set bereq.http.Host = "backend.<project-short-id>.project.space";
+  }
+  ```
+
+  Verwende den internen virtuellen Host, den du beim Deployment für deine App-Installation angelegt hast.
 
 - **Cache für Backend-Benutzer umgehen:** Cache keine Anfragen, die das Cookie `be_typo_user` mitsenden.
 - **`BAN`-Anfragen von TYPO3 annehmen:** Füge die BAN-Behandlung aus der [Dokumentation der Extension](https://docs.typo3.org/p/mittwald/varnishcache/main/en-us/Administrator/Varnish/Index.html) in `vcl_recv` ein und definiere die ACL `allowban`, auf die sie verweist (siehe [BAN-Anfragen von TYPO3 erlauben](#allow-ban)).
 - **Edge Side Includes:** Aktiviere die ESI-Verarbeitung, damit Varnish ungecachte Inhaltselemente einbinden kann.
 
-Die Extension liefert ein [Beispiel-VCL](https://github.com/mittwald/typo3-varnishcache/blob/main/Resources/Private/Example/default-4.vcl) mit, das alle diese Teile enthält. Nutze es als Referenz; die Dokumentation der Extension beschreibt es als Demonstration, nicht als Konfiguration für den Produktivbetrieb.
+Die Extension liefert ein [Beispiel-VCL](https://github.com/mittwald/typo3-varnishcache/blob/main/Resources/Private/Example/default-4.vcl) mit, das alle diese Teile außer der Umschreibung des Host-Headers enthält. Nutze es als Referenz; die Dokumentation der Extension beschreibt es als Demonstration, nicht als Konfiguration für den Produktivbetrieb.
 
 ## Extension installieren {#install-extension}
 
@@ -49,7 +63,7 @@ Die [Dokumentation der Extension](https://docs.typo3.org/p/mittwald/varnishcache
 
 Die Extension sendet `BAN`-Anfragen an die Varnish-Server, die du als Datensätze in TYPO3 konfigurierst. Lege beide Datensätze im Modul **Liste** auf der Root-Seite deiner Website an:
 
-1. Einen Datensatz **Varnish controlled domain** mit der Domain deiner Website, ohne Schema und Schrägstriche, zum Beispiel `www.example.com`.
+1. Einen Datensatz **Varnish controlled domain** mit der Domain deiner Website, ohne Schema und Schrägstriche, zum Beispiel `www.my-typo3-site.example`.
 2. Einen Datensatz **Varnish server configuration**:
    - **Server url/IP address:** `varnish`, der Name des Varnish-Containers. Er ist von deiner App-Installation aus unter diesem Namen erreichbar, da beide im selben Projekt laufen.
    - **Port:** `80`
@@ -76,7 +90,7 @@ Starte den Varnish-Container nach einer Änderung der VCL mit `mw container rest
 
 ## TYPO3 den Proxy bekannt machen {#reverse-proxy}
 
-Anfragen erreichen TYPO3 über Varnish. Damit TYPO3 die Client-Adresse und das Protokoll aus den weitergeleiteten Headern übernimmt, konfiguriere den Reverse-Proxy in `config/system/additional.php`:
+Anfragen erreichen TYPO3 über Varnish, mit dem internen virtuellen Host als Hostnamen. Damit TYPO3 die Client-Adresse, das Protokoll und den ursprünglichen Hostnamen aus den weitergeleiteten Headern übernimmt, konfiguriere den Reverse-Proxy in `config/system/additional.php`:
 
 ```php
 $GLOBALS['TYPO3_CONF_VARS']['SYS']['reverseProxyIP'] = '*';

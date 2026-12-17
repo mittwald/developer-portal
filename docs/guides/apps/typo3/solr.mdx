@@ -96,7 +96,13 @@ The `typo3` submodule currently has two limitations: it only supports EXT:solr 1
    user@local $ mw container exec <container-id> 'curl "http://localhost:8983/solr/admin/cores?action=RELOAD&core=typo3_english"'
    ```
 
-5. For each additional language, create a core with `solr create_core -c typo3_<language>` and repeat steps 3 and 4 with the language directory, for example `german`. Then remove the downloaded files with `rm -rf /tmp/ext-solr`.
+5. For each additional language, create a core inside the Solr container, and repeat steps 3 and 4 with the core name and the language directory, for example `german`:
+
+   ```shellsession
+   user@local $ mw container exec <container-id> 'solr create_core -c typo3_german'
+   ```
+
+   Then remove the downloaded files with `rm -rf /tmp/ext-solr`.
 
 ## Install EXT:solr {#install-extension}
 
@@ -139,7 +145,11 @@ Include the static TypoScript templates of EXT:solr in the TypoScript record of 
 
 EXT:solr indexes content through an index queue. Initialize the queue in the backend module **Apache Solr → Index Queue**, and let a scheduler task process it, as described in the [EXT:solr documentation](https://docs.typo3.org/permalink/apache-solr-for-typo3-solr:started-index).
 
-The TYPO3 scheduler needs a cron job that runs `vendor/bin/typo3 scheduler:run` regularly. Create it in the mStudio or with [`mw cronjob create`](/docs/v2/cli/reference/cronjob/).
+The TYPO3 scheduler needs a cron job that runs `vendor/bin/typo3 scheduler:run` regularly. Create it in the mStudio or with [`mw cronjob create`](/docs/v2/cli/reference/cronjob/), for example every five minutes:
+
+```shellsession
+user@local $ mw cronjob create --installation-id <app-id> --description "TYPO3 scheduler" --interval "*/5 * * * *" --interpreter php --command "vendor/bin/typo3 scheduler:run"
+```
 
 ## Check that it works {#verify}
 
