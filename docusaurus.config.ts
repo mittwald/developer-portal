@@ -152,12 +152,18 @@ const config: Config = {
   i18n: {
     defaultLocale: "en",
     locales: ["en", "de"],
+    // The base URLs are what Docusaurus infers anyway, but only when building
+    // all locales at once. CI builds each locale separately
+    // (`docusaurus build --locale <locale>`), which would otherwise serve every
+    // locale from "/" and break the links between them.
     localeConfigs: {
       en: {
         label: "English",
+        baseUrl: "/",
       },
       de: {
         label: "Deutsch",
+        baseUrl: "/de/",
       },
     },
   },
