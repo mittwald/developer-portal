@@ -62,6 +62,7 @@ Version, die du installiert hast.
       "settings": {
         "baseURL": "https://llm.aihosting.mittwald.de/v1"
       },
+      "discovery": { "format": "litellm" },
       "models": {
         "DeepSeek-V4.1-Flash-1214": {
           "name": "DeepSeek-V4.1-Flash-1214",
@@ -217,6 +218,29 @@ kann mit dem Format von 2.x nichts anfangen. Liest 1.x die Datei noch, lass sie 
 Format. Alle umbenannten Schlüssel stehen im
 [Migrationsleitfaden von opencode](https://opencode.ai/v2/docs/migrate-v1/).
 :::
+
+### Neue Modelle automatisch übernehmen {#discovery}
+
+Ab Version 2.6.0 liest opencode unsere Modellliste selbst. Mit dem Eintrag `discovery` in der
+Konfiguration für 2.x oben fragt opencode `GET /v1/models` ab und nimmt jedes Chat-Modell
+auf, das wir anbieten, samt den Kontext- und Ausgabelimits aus der Liste. Ein Modell, das wir
+nach dem Schreiben deiner Konfiguration neu anbieten, taucht ohne Änderung bei dir auf, und
+ein abgeschaltetes Modell verschwindet. Embedding-, Reranking-, Audio- und
+Entscheidungsmodelle sind keine Chat-Modelle, die lässt opencode weg. `GLM-OCR` steht als
+Chat-Modell in der Liste. Das oben deklarierte `"tools": false` sorgt dafür, dass opencode
+ihm keine Tools anbietet.
+
+Ob ein Modell Bilder liest oder Reasoning beherrscht, steht nicht in der Liste. Ein Modell,
+das opencode nur aus der Liste kennt, bekommt Tool Calling und Texteingabe, aber keine
+Reasoning-Varianten. Deine Einträge unter `models` haben Vorrang vor den Werten aus der
+Liste. Deklariere also die Modelle, die du mit Bildern oder Reasoning nutzt, wie oben, und
+überlass den Rest der Liste. Ein Modell, das du deklariert hast, bleibt auch nach dem
+Abschalten in der Auswahl, bis du es aus der Datei entfernst.
+
+opencode lädt die Liste im Hintergrund, einige Sekunden nach dem Start seines Dienstes, und
+aktualisiert sie alle 10 Minuten. `opencode run --standalone` startet einen frischen privaten
+Server, der fertig sein kann, bevor die Liste da ist. Dann kennt er nur die Modelle, die du
+deklariert hast. opencode 1.x kann keine Modelle aus der Liste übernehmen.
 
 ## Verbindung prüfen {#verify}
 
