@@ -24,11 +24,22 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Install Playwright Browsers Dependencies
-        run: npx playwright install-deps
+      # The tests only run in Chromium (see playwright.config.ts), so only
+      # Chromium is installed. The browser binaries are cached per Playwright
+      # version; the system dependencies come from apt and are not cached,
+      # which is why --with-deps is needed even on a cache hit.
+      - name: Determine Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Install Playwright Browsers
-        run: npx playwright install
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ steps.playwright-version.outputs.version }}
+
+      - name: Install Playwright Chromium with system dependencies
+        run: npx playwright install --with-deps chromium
 
       - name: Generate API reference
         run: npm run generate
