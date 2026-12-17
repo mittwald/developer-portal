@@ -59,6 +59,8 @@ user@ssh $ wp config set --type=constant ES_SHIELD 'admin:<password>'
 
 Defining the connection as constants keeps the credentials out of the WordPress database and the dashboard. If several WordPress sites use the same OpenSearch instance, also set a distinct index prefix for each site, for example `wp config set --type=constant EP_INDEX_PREFIX 'shop'`.
 
+The [ElasticPress documentation](https://www.elasticpress.io/documentation/) describes further configuration options and the WP-CLI commands of the plugin.
+
 ### Add the OpenSearch compatibility setting {#compatibility}
 
 OpenSearch reports its own version number (for example 3.x), which ElasticPress cannot map to an Elasticsearch version. Without further configuration, ElasticPress falls back to the oldest Elasticsearch mapping it supports. The ElasticPress compatibility documentation recommends setting the Elasticsearch version that ElasticPress should assume with the `ep_elasticsearch_version` filter.
@@ -97,13 +99,7 @@ user@ssh $ wp elasticpress status
 user@ssh $ wp elasticpress sync --setup --yes
 ```
 
-`--setup` deletes and recreates the index, and then indexes all content. ElasticPress considers its setup complete after the first sync, so you do not need the setup wizard in the WordPress dashboard.
-
-:::note
-
-Older versions of ElasticPress and some older guides use `wp elasticpress index`. The command has been renamed to `wp elasticpress sync`.
-
-:::
+`--setup` deletes and recreates the index, and then indexes all content. The first sync also completes the setup of ElasticPress.
 
 ElasticPress uses features to decide which parts of WordPress it handles. List the active features, and activate the **Post Search** feature (`search`) if it is not active yet:
 
@@ -164,5 +160,6 @@ Make sure that the `ep_elasticsearch_version` filter is active, and run `wp elas
 ## Further reading {#further-reading}
 
 - [OpenSearch platform page](/docs/v2/platform/databases/opensearch/)
+- [ElasticPress documentation](https://www.elasticpress.io/documentation/)
 - [ElasticPress compatibility](https://www.elasticpress.io/resources/articles/compatibility/)
 - [ElasticPress on GitHub](https://github.com/10up/ElasticPress)

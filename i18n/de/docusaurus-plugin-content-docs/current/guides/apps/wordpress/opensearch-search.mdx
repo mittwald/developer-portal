@@ -59,6 +59,8 @@ user@ssh $ wp config set --type=constant ES_SHIELD 'admin:<password>'
 
 Wenn du die Verbindung als Konstanten definierst, bleiben die Zugangsdaten aus der WordPress-Datenbank und dem Dashboard heraus. Nutzen mehrere WordPress-Websites dieselbe OpenSearch-Instanz, setze außerdem für jede Website ein eigenes Index-Präfix, zum Beispiel `wp config set --type=constant EP_INDEX_PREFIX 'shop'`.
 
+Die [ElasticPress-Dokumentation](https://www.elasticpress.io/documentation/) beschreibt weitere Konfigurationsmöglichkeiten und die WP-CLI-Befehle des Plugins.
+
 ### OpenSearch-Kompatibilitätseinstellung hinzufügen {#compatibility}
 
 OpenSearch meldet eine eigene Versionsnummer (zum Beispiel 3.x), die ElasticPress keiner Elasticsearch-Version zuordnen kann. Ohne weitere Konfiguration greift ElasticPress dann auf das älteste unterstützte Elasticsearch-Mapping zurück. Die Kompatibilitätsdokumentation von ElasticPress empfiehlt, die anzunehmende Elasticsearch-Version mit dem Filter `ep_elasticsearch_version` festzulegen.
@@ -97,13 +99,7 @@ user@ssh $ wp elasticpress status
 user@ssh $ wp elasticpress sync --setup --yes
 ```
 
-`--setup` löscht den Index, legt ihn neu an und indexiert anschließend alle Inhalte. ElasticPress betrachtet seine Einrichtung nach der ersten Synchronisierung als abgeschlossen, du brauchst den Einrichtungsassistenten im WordPress-Dashboard also nicht.
-
-:::note
-
-Ältere Versionen von ElasticPress und manche ältere Anleitungen verwenden `wp elasticpress index`. Der Befehl heißt inzwischen `wp elasticpress sync`.
-
-:::
+`--setup` löscht den Index, legt ihn neu an und indexiert anschließend alle Inhalte. Die erste Synchronisierung schließt außerdem die Einrichtung von ElasticPress ab.
 
 ElasticPress legt über Features fest, welche Teile von WordPress es übernimmt. Liste die aktiven Features auf und aktiviere das Feature **Post Search** (`search`), falls es noch nicht aktiv ist:
 
@@ -164,5 +160,6 @@ Stelle sicher, dass der Filter `ep_elasticsearch_version` aktiv ist, und führe 
 ## Weiterführende Informationen {#further-reading}
 
 - [OpenSearch-Plattformseite](/docs/v2/platform/databases/opensearch/)
+- [ElasticPress-Dokumentation](https://www.elasticpress.io/documentation/)
 - [Kompatibilität von ElasticPress](https://www.elasticpress.io/resources/articles/compatibility/)
 - [ElasticPress auf GitHub](https://github.com/10up/ElasticPress)
