@@ -129,6 +129,13 @@ async function renderAPISpecToFile(
         `<TabItem key="${key}" value="${key}" label="${label}">\n\n${content}\n\n</TabItem>`,
     );
 
+  // The operation is passed to several components on the page. Inlining it as
+  // a JSX literal for each of them multiplied the size of the MDX files (and
+  // the time to compile them); instead, it is written once next to the page
+  // and imported from there.
+  const specFileName = spec.operationId + ".spec.json";
+  const specFile = path.join(path.dirname(operationFile), specFileName);
+
   const rendered = await ejs.renderFile(
     "generator/templates/operation.mdx.ejs",
     {
@@ -139,12 +146,14 @@ async function renderAPISpecToFile(
       urlPathWithBase,
       method,
       spec,
+      specFileName,
       withSDKExamples,
       exampleOverrides,
       serverURL,
     },
   );
 
+  fs.writeFileSync(specFile, JSON.stringify(spec), { encoding: "utf-8" });
   fs.writeFileSync(operationFile, rendered, { encoding: "utf-8" });
 }
 

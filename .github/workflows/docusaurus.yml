@@ -24,18 +24,20 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-      - name: Restore cache
-        uses: actions/cache@v6
-        with:
-          path: |
-            .next/cache
-          # Generate a new cache whenever packages or source files change.
-          key: ${{ runner.os }}-docusaurus-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-${{ hashFiles('**.[jt]s', '**.[jt]sx') }}
-          # If source files changed but packages didn't, rebuild from a prior cache.
-          restore-keys: |
-            ${{ runner.os }}-docusaurus-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-
       - name: Install dependencies
         run: npm ci
+      # The Docusaurus bundler cache lives in node_modules/.cache, which
+      # `npm ci` deletes: restore it only after installing the dependencies.
+      - name: Restore build cache
+        uses: actions/cache@v6
+        with:
+          path: node_modules/.cache
+          # Save a new cache for every commit, so that the next build starts
+          # from the most recent one.
+          key: ${{ runner.os }}-docusaurus-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          # Reuse the most recent cache built with the same dependencies.
+          restore-keys: |
+            ${{ runner.os }}-docusaurus-${{ hashFiles('package-lock.json') }}-
       - name: Generate API reference
         run: npm run generate
       - name: Build
