@@ -1,7 +1,7 @@
 // @ts-check
 // Note: type annotations allow type checking and IDEs autocompletion
 
-import { Config } from "@docusaurus/types";
+import { Config, Plugin } from "@docusaurus/types";
 import { Options, ThemeConfig } from "@docusaurus/preset-classic";
 import { Options as ClientRedirectOptions } from "@docusaurus/plugin-client-redirects";
 import { flowTheme } from "./src/prism/flowTheme";
@@ -11,24 +11,49 @@ import sshHostKeysPlugin from "./src/plugins/sshHostKeys";
 import path from "node:path";
 import { proIconsPackage, readProIconsVersion } from "./dev/proIcons";
 
-function webpackCryptoFallbackPlugin() {
+/*
+ * Some client dependencies refer to a global `process` (mostly guarded by
+ * `typeof process`, but vscode-uri, used by Mermaid, calls `process.cwd()`
+ * unguarded), so the browser shim is still provided.
+ */
+function processFallbackPlugin(): Plugin {
   return {
-    name: "webpack-crypto-fallback",
-    configureWebpack() {
+    name: "process-fallback",
+    configureWebpack(_config, _isServer, { currentBundler }) {
       return {
         resolve: {
           fallback: {
-            crypto: require.resolve("crypto-browserify"),
-            stream: require.resolve("stream-browserify"),
-            buffer: require.resolve("buffer/"),
             process: require.resolve("process/browser.js"),
-            vm: require.resolve("vm-browserify"),
           },
         },
         plugins: [
-          new (require("webpack").ProvidePlugin)({
+          new currentBundler.instance.ProvidePlugin({
             process: "process/browser.js",
-            Buffer: ["buffer", "Buffer"],
+          }),
+        ],
+      };
+    },
+  };
+}
+
+/*
+ * Docusaurus disables chunk splitting for the server bundle. With Rspack, every
+ * page chunk then gets its own copy of the modules it shares with other pages,
+ * like the OpenAPI specs that `src/openapi/specs.ts` imports for OperationLink
+ * and friends: the server bundle grew to about 8 GB per locale. Emitting the
+ * server bundle as one chunk keeps each module in it once.
+ */
+function singleServerChunkPlugin(): Plugin {
+  return {
+    name: "single-server-chunk",
+    configureWebpack(_config, isServer, { currentBundler }) {
+      if (!isServer) {
+        return {};
+      }
+      return {
+        plugins: [
+          new currentBundler.instance.optimize.LimitChunkCountPlugin({
+            maxChunks: 1,
           }),
         ],
       };
@@ -106,9 +131,30 @@ const config: Config = {
   ],
 
   future: {
+    v4: {
+      // Required for the SSG worker threads of Docusaurus Faster
+      removeLegacyPostBuildHeadAttribute: true,
+    },
+    // See @docusaurus/faster. The options that are off broke the build of this
+    // site when they were tried (Docusaurus 3.10.2, Node 24):
     faster: {
-      // Reuse compiled MDX between the client and server builds.
+      // Exhausts the JS heap within a minute of bundling, even with 6 GB
+      swcJsLoader: false,
+      // Crashes the process (segfault) while bundling the second locale
+      swcJsMinimizer: false,
+      // Also minifies inline <style> contents, so React hydration fails with
+      // a text mismatch (React error #418, caught by tests/smoke.test.ts)
+      swcHtmlMinimizer: false,
+      lightningCssMinimizer: true,
+      // Reuse compiled MDX between the client and server builds
       mdxCrossCompilerCache: true,
+      ssgWorkerThreads: true,
+      gitEagerVcs: true,
+      // Bundles slower than webpack here, and duplicates shared modules (like
+      // the OpenAPI specs) into every page chunk of the server bundle, which
+      // grows to about 8 GB per locale
+      rspackBundler: false,
+      rspackPersistentCache: false,
     },
   },
 
@@ -208,7 +254,7 @@ const config: Config = {
         rehypePlugins: [rehypeFlowSections],
       },
     ],
-    webpackCryptoFallbackPlugin,
+    processFallbackPlugin,
     proIconsPlugin,
     flowDarkScopePlugin,
     sshHostKeysPlugin,
