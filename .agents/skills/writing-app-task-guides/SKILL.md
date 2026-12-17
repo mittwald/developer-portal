@@ -140,8 +140,9 @@ The guides in this section build on the following platform pages:
 ```
 
 - `<DocCardList />` renders a card for every page and subcategory of the folder, in
-  `sidebar_position` order. Each card shows the page's `title` and `description`, so write the
-  description as one sentence that states what the reader achieves.
+  `sidebar_position` order. The card heading is the page's `sidebar_label` (or its `title`, if
+  it has no `sidebar_label`), and the card text is its `description`. Write the description as one
+  sentence that states what the reader achieves.
 - Do not list the guides by hand. New guides appear on the overview page without editing it.
 - In the platform documentation section, link the platform pages and app-specific platform
   sections that the guides build on, with their anchors where they exist. Phrase each entry as the
@@ -167,7 +168,7 @@ tags:
   for German searches as well ("WordPress sichern und wiederherstellen") rather than translated
   word by word.
 - **sidebar_label**: short, without the application name, since the sidebar category already
-  shows it.
+  shows it. It is also the heading of the page's card on the overview page.
 - **description**: one sentence that states what the reader achieves. It is used for search
   result snippets and category cards.
 
