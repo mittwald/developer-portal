@@ -1,0 +1,160 @@
+---
+title: Solr-Suche zu TYPO3 hinzufügen
+sidebar_label: Solr-Suche
+sidebar_position: 3
+description: Betreibe Apache Solr in einem Container mit Cores, die für TYPO3 vorbereitet sind, verbinde deine Website mit der Extension EXT:solr und indexiere deine Inhalte.
+tags:
+  - TYPO3
+  - Solr
+  - Containers
+---
+
+import PlanCompatibility from "@site/src/components/PlanCompatibility";
+
+<PlanCompatibility features={["container"]} />
+
+Die Extension [EXT:solr](https://extensions.typo3.org/extension/solr) ersetzt die eingebaute TYPO3-Suche durch [Apache Solr](/docs/v2/platform/databases/solr/), einschließlich Relevanz-Sortierung, Facetten und Suchvorschlägen. Diese Anleitung betreibt Solr in einem Container in deinem mittwald-Projekt, bereitet Solr-Cores mit der Konfiguration vor, die EXT:solr erwartet, verbindet deine TYPO3-Website und indexiert ihre Inhalte.
+
+## Voraussetzungen {#prerequisites}
+
+- Eine Composer-basierte TYPO3-Installation in einem Projekt mit [Container-Hosting](/docs/v2/platform/workloads/containers/).
+- SSH-Zugriff auf die App-Installation. Verbinde dich mit `mw app ssh <app-id> --cd`, das nach dem Verbinden in das Installationsverzeichnis wechselt.
+- Die zu deiner TYPO3-Version passende EXT:solr-Version. Die [Dokumentation von EXT:solr](https://docs.typo3.org/p/apache-solr-for-typo3/solr/main/en-us/) listet die unterstützten Kombinationen auf.
+
+## Solr mit TYPO3-Cores betreiben {#run-solr}
+
+EXT:solr benötigt einen Solr-Core pro Sprache der Website. Jeder Core nutzt das Konfigurationsset (Configset) und das TYPO3-Solr-Plugin, die EXT:solr mitliefert. Ihre Versionen müssen deshalb zu der EXT:solr-Version passen, die du installierst.
+
+### Mit Terraform (empfohlen) {#using-terraform}
+
+Unser [Solr-Modul](https://registry.terraform.io/modules/mittwald/solr/mittwald/latest) betreibt den Solr-Container, und sein [Submodul `typo3`](https://registry.terraform.io/modules/mittwald/solr/mittwald/latest/submodules/typo3) bereitet einen Core für EXT:solr vor. Das folgende Beispiel legt einen Core pro Sprache an:
+
+```hcl
+module "solr" {
+  source = "mittwald/solr/mittwald"
+
+  project_id   = var.project_id
+  solr_version = "9"
+  solr_heap    = "2g"
+}
+
+module "solr_typo3" {
+  source   = "mittwald/solr/mittwald//modules/typo3"
+  for_each = toset(["english", "german"])
+
+  solr_stack_id      = module.solr.stack_id
+  solr_container_id  = module.solr.container_id
+  solr_core_name     = "typo3_${each.key}"
+  solr_core_language = each.key
+  typo3_solr_version = "13.0.3"
+}
+
+output "solr_url" {
+  value = module.solr.url
+}
+```
+
+Für jeden Core
+
+- lädt das Submodul `typo3` die `schema.xml` der Sprache und die gemeinsamen Konfigurationsdateien von EXT:solr herunter,
+- installiert es das TYPO3-Solr-Plugin,
+- legt es die Datei `core.properties` des Cores an.
+
+Setze `typo3_solr_version` auf die EXT:solr-Version in deinem Projekt. Das Submodul kopiert die Dateien per SSH in den Container und verwendet dafür deinen mStudio-Benutzer und `~/.ssh/id_rsa`; mit `ssh_user` und `ssh_private_key` legst du andere Zugangsdaten fest.
+
+:::note
+
+Das Submodul `typo3` unterstützt derzeit EXT:solr 13 ([mittwald/terraform-mittwald-solr#7](https://github.com/mittwald/terraform-mittwald-solr/issues/7)). Für EXT:solr 14 bereitest du die Cores wie unten beschrieben manuell vor.
+
+:::
+
+### Manuelle Einrichtung {#manual-setup}
+
+1. Lege den Solr-Container an, wie auf der [Solr-Plattformseite](/docs/v2/platform/databases/solr/#creating-a-solr-database) beschrieben, und verwende `solr-precreate typo3_english` als Befehl, damit der Container beim Start einen Core namens `typo3_english` anlegt. Notiere dir die ID des Containers (`mw container list`).
+
+2. Lade EXT:solr in der Version herunter, die du verwendest, und sieh nach, wie ihr Configset und ihr Plugin heißen:
+
+   ```shellsession
+   user@local $ git clone --depth 1 --branch 13.0.3 https://github.com/TYPO3-Solr/ext-solr.git /tmp/ext-solr
+   user@local $ ls /tmp/ext-solr/Resources/Private/Solr/configsets /tmp/ext-solr/Resources/Private/Solr/typo3lib
+   ```
+
+   Für EXT:solr 13.0.3 heißt das Configset `ext_solr_13_0_0` und das Plugin `solr-typo3-plugin-6.0.0.jar`. Verwende in den folgenden Schritten die Namen deiner Version.
+
+3. Kopiere die Konfigurationsdateien und das Plugin in den Core:
+
+   ```shellsession
+   user@local $ mw container cp -r /tmp/ext-solr/Resources/Private/Solr/configsets/ext_solr_13_0_0/conf <container-id>:/var/solr/data/typo3_english/
+   user@local $ mw container exec <container-id> 'mkdir -p /var/solr/data/typo3_english/lib'
+   user@local $ mw container cp /tmp/ext-solr/Resources/Private/Solr/typo3lib/solr-typo3-plugin-6.0.0.jar <container-id>:/var/solr/data/typo3_english/lib/
+   ```
+
+4. Verweise den Core auf das Schema seiner Sprache und lade ihn neu:
+
+   ```shellsession
+   user@local $ mw container exec <container-id> 'printf "name=typo3_english\nconfig=solrconfig.xml\nschema=english/schema.xml\n" > /var/solr/data/typo3_english/core.properties'
+   user@local $ mw container exec <container-id> 'curl "http://localhost:8983/solr/admin/cores?action=RELOAD&core=typo3_english"'
+   ```
+
+5. Lege für jede weitere Sprache einen Core mit `solr create_core -c typo3_<language>` an und wiederhole die Schritte 3 und 4 mit dem Sprachverzeichnis, zum Beispiel `german`. Entferne anschließend die heruntergeladenen Dateien mit `rm -rf /tmp/ext-solr`.
+
+## EXT:solr installieren {#install-extension}
+
+Installiere die Extension in einer SSH-Sitzung auf deiner App-Installation mit Composer und richte sie ein. Composer wählt die EXT:solr-Version, die mit deiner TYPO3-Version kompatibel ist; achte darauf, dass sie zum Configset deiner Solr-Cores passt.
+
+```shellsession
+user@ssh $ composer require apache-solr-for-typo3/solr
+user@ssh $ vendor/bin/typo3 extension:setup
+```
+
+Die [Dokumentation von EXT:solr](https://docs.typo3.org/p/apache-solr-for-typo3/solr/main/en-us/) beschreibt alle Konfigurationsmöglichkeiten der Extension.
+
+## Website mit Solr verbinden {#configure-connection}
+
+Konfiguriere die Verbindung in deiner Site-Konfiguration, entweder im TYPO3-Backend unter **Site Management → Sites** auf dem Reiter **Solr** oder direkt in `config/sites/<site>/config.yaml`:
+
+```yaml
+solr_enabled_read: true
+solr_scheme_read: http
+solr_host_read: solr
+solr_port_read: 8983
+solr_path_read: /
+languages:
+  - languageId: 0
+    # ...
+    solr_core_read: typo3_english
+  - languageId: 1
+    # ...
+    solr_core_read: typo3_german
+```
+
+- `solr_host_read` ist der Name des Solr-Containers. Der Container ist von deiner App-Installation aus unter diesem Namen erreichbar, da beide im selben Projekt laufen.
+- `solr_core_read` ordnet jeder Sprache der Website einen Core zu.
+
+## TypoScript-Konfiguration einbinden {#typoscript}
+
+Binde die statischen TypoScript-Templates von EXT:solr in den TypoScript-Datensatz deiner Website ein. Welche Templates du einbinden musst, beschreibt die [Dokumentation von EXT:solr](https://docs.typo3.org/p/apache-solr-for-typo3/solr/main/en-us/GettingStarted/ConfigureExtension.html#static-typoscript).
+
+## Inhalte indexieren {#index}
+
+EXT:solr indexiert Inhalte über eine Index-Queue. Initialisiere die Queue im Backend-Modul **Apache Solr → Index Queue** und lass sie von einem Scheduler-Task abarbeiten, wie in der [Dokumentation von EXT:solr](https://docs.typo3.org/permalink/apache-solr-for-typo3-solr:started-index) beschrieben.
+
+Der TYPO3-Scheduler benötigt einen Cronjob, der regelmäßig `vendor/bin/typo3 scheduler:run` ausführt. Lege ihn im mStudio oder mit [`mw cronjob create`](/docs/v2/cli/reference/cronjob/) an.
+
+## Prüfen, ob es funktioniert {#verify}
+
+- Liste in einer SSH-Sitzung auf deiner App-Installation die Cores deines Solr-Containers auf:
+
+  ```shellsession
+  user@ssh $ curl "http://solr:8983/solr/admin/cores?action=STATUS"
+  ```
+
+- Im TYPO3-Backend zeigt **Apache Solr → Info**, ob TYPO3 die Cores jeder Sprache der Website erreicht.
+- Suche auf deiner Website nach einem Begriff, sobald der Scheduler-Task gelaufen ist.
+
+## Weiterführende Informationen {#further-reading}
+
+- [Solr-Plattformseite](/docs/v2/platform/databases/solr/)
+- [Dokumentation von EXT:solr](https://docs.typo3.org/p/apache-solr-for-typo3/solr/main/en-us/)
+- [EXT:solr auf GitHub](https://github.com/TYPO3-Solr/ext-solr)
+- [Terraform-Modul für Solr](https://registry.terraform.io/modules/mittwald/solr/mittwald/latest)
