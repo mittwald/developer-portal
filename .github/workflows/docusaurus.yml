@@ -72,8 +72,16 @@ jobs:
   # "build" status check is required for pull requests.
   build:
     needs: build-locale
+    # A job skipped because a job it needs failed counts as passed for required
+    # status checks. Run anyway, so that a failed locale build fails this job.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
+      - name: Check locale builds
+        if: ${{ needs.build-locale.result != 'success' }}
+        run: |
+          echo "::error::Building a locale failed (build-locale: ${{ needs.build-locale.result }})"
+          exit 1
       - name: Checkout
         uses: actions/checkout@v7
       - name: Setup Node
