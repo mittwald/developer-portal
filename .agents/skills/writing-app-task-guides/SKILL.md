@@ -98,8 +98,8 @@ docs/guides/apps/wordpress/
   new overview page), the old URL now belongs to the overview page. Do **not** add a redirect for
   it: an `.htaccess` rule would make the overview page unreachable, and the client-side redirect
   plugin ignores redirects from URLs that are still in use. Instead:
-  - list the moved guide as the first entry on the overview page, so readers arriving via the old
-    URL reach it in one click
+  - give the moved guide `sidebar_position: 2`, so it is the first card on the overview page and
+    readers arriving via the old URL reach it in one click
   - update internal links to the old page, especially links with anchors (for example
     `/docs/v2/guides/apps/<app>/#prerequisites`), since those anchors no longer exist on the
     overview page
@@ -109,36 +109,44 @@ that are no longer used by any page.
 
 ## App overview page
 
-The overview page (`<app>/index.mdx`) is a short task hub, not a guide:
+The overview page (`<app>/index.mdx`) is a short task hub, not a guide. It lists the guides of the
+folder with `<DocCardList />`, and links the platform pages that the guides build on:
 
 ```mdx
 ---
-title: TYPO3
+title: WordPress
 sidebar_label: Overview
 sidebar_position: 1
 description: >
-  Guides for deploying and running TYPO3 on the mittwald cloud platform, and an overview of TYPO3-specific content in the platform documentation.
+  Guides for developing, extending and operating WordPress on the mittwald cloud platform, and an overview of WordPress-related content in the platform documentation.
 tags:
   - PHP
-  - TYPO3
+  - WordPress
 ---
 
-This section collects guides for running TYPO3 on the mittwald cloud platform.
+import DocCardList from "@theme/DocCardList";
+
+This section collects guides for running WordPress on the mittwald cloud platform.
 
 ## Guides {#guides}
 
-- [Deploying TYPO3 with Surf](./surf-deployment.md) — deploy a TYPO3 or Neos project from a Git repository with TYPO3 Surf.
+<DocCardList />
 
-## TYPO3 in the platform documentation {#platform-documentation}
+## WordPress in the platform documentation {#platform-documentation}
 
-- [Redis](/docs/v2/platform/databases/redis/#typo3) — use Redis as a cache backend for TYPO3.
+The guides in this section build on the following platform pages:
+
+- [Redis](/docs/v2/platform/databases/redis/) — managed Redis databases.
 ```
 
-- Phrase each entry as a task, followed by an em dash and what the reader achieves.
-- Group entries by task once there are more than a handful, for example "Develop locally",
-  "Connect services" and "Operate".
-- Link platform sections that are specific to the app, with their anchors.
-- Only link pages that exist. A PR that adds a guide also adds its entry to the overview page.
+- `<DocCardList />` renders a card for every page and subcategory of the folder, in
+  `sidebar_position` order. The card heading is the page's `sidebar_label` (or its `title`, if
+  it has no `sidebar_label`), and the card text is its `description`. Write the description as one
+  sentence that states what the reader achieves.
+- Do not list the guides by hand. New guides appear on the overview page without editing it.
+- In the platform documentation section, link the platform pages and app-specific platform
+  sections that the guides build on, with their anchors where they exist. Phrase each entry as the
+  link followed by an em dash and a short description.
 
 ## Front matter for task guides
 
@@ -160,7 +168,7 @@ tags:
   for German searches as well ("WordPress sichern und wiederherstellen") rather than translated
   word by word.
 - **sidebar_label**: short, without the application name, since the sidebar category already
-  shows it.
+  shows it. It is also the heading of the page's card on the overview page.
 - **description**: one sentence that states what the reader achieves. It is used for search
   result snippets and category cards.
 
@@ -225,7 +233,6 @@ When an app-specific section of a platform page becomes a task guide:
 - Keep the section heading and its anchor so existing links keep working. If the heading has no
   explicit anchor yet, add one that matches the current generated anchor (for example
   `### WordPress {#wordpress}`) in English and German.
-- Add the new guide to the app overview page in the same PR.
 
 ## Moving and renaming pages
 
@@ -248,7 +255,7 @@ When a page's URL changes:
 ## Checklist
 
 - [ ] English and German pages exist, with the same file names, anchors and `sidebar_position`
-- [ ] The overview page links the new page
+- [ ] The new page has a `description` that works as the text of its card on the overview page
 - [ ] New categories have unique labels or keys, and German labels in `current.json`
 - [ ] Platform pages keep their anchors and point to the new guide where content moved
 - [ ] Moved pages have `.htaccess` and client-side redirects
