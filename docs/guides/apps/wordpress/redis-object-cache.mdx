@@ -33,7 +33,7 @@ This guide connects a WordPress site to a managed [Redis database](/docs/v2/plat
     2. Click **Create database** and select **Redis**.
     3. Enter a description, for example "WordPress object cache", and select a version.
 
-    When the database is ready, note the **host** and **port** from its connection information.
+    When the database is ready, note the **host** from its connection information.
 
   </TabItem>
   <TabItem value="cli" label="CLI">
@@ -45,7 +45,7 @@ This guide connects a WordPress site to a managed [Redis database](/docs/v2/plat
     user@local $ mw database redis create --description "WordPress object cache" --version <version> --max-memory-policy allkeys-lru --no-persistent
     ```
 
-    Then look up the host name and port:
+    Then look up the host name:
 
     ```shellsession
     user@local $ mw database redis get <database-id>
@@ -54,7 +54,7 @@ This guide connects a WordPress site to a managed [Redis database](/docs/v2/plat
   </TabItem>
   <TabItem value="api" label="API">
 
-    Create the database with <OperationLink operation="database-create-redis-database" />, as described in [Creating a Redis database](/docs/v2/api/howtos/create-redis/). The `hostname` and `port` properties returned by <OperationLink operation="database-get-redis-database" /> contain the connection information.
+    Create the database with <OperationLink operation="database-create-redis-database" />, as described in [Creating a Redis database](/docs/v2/api/howtos/create-redis/). The `hostname` property returned by <OperationLink operation="database-get-redis-database" /> contains the host name.
 
   </TabItem>
 </Tabs>
@@ -81,14 +81,15 @@ The plugin also supports a key prefix (`WP_REDIS_PREFIX`). A prefix keeps the ke
 
 ## Install and configure the plugin {#install-plugin}
 
-Install and activate the plugin, and set the connection constants in `wp-config.php`. Replace `<hostname>` and `<port>` with the values of your Redis database, and `0` with the database number you chose:
+Install and activate the plugin, and set the connection constants in `wp-config.php`. The host names of Redis databases on mittwald always follow the pattern `<database-name>.pg-<server-id>.db.project.host`; use the host name of your database, and replace `0` with the database number you chose:
 
 ```shellsession
 user@ssh $ wp plugin install redis-cache --activate
-user@ssh $ wp config set --type=constant WP_REDIS_HOST <hostname>
-user@ssh $ wp config set --type=constant --raw WP_REDIS_PORT <port>
+user@ssh $ wp config set --type=constant WP_REDIS_HOST <database-name>.pg-<server-id>.db.project.host
 user@ssh $ wp config set --type=constant --raw WP_REDIS_DATABASE 0
 ```
+
+Redis databases on mittwald always use the default port 6379, which is also the default of the plugin, so you do not need to set `WP_REDIS_PORT`. The [plugin documentation](https://github.com/rhubarbgroup/redis-cache#configuration) lists all configuration constants and [WP-CLI commands](https://github.com/rhubarbgroup/redis-cache#wp-cli-commands).
 
 Activating the plugin does not enable the cache yet. Once the constants are set, enable it:
 
@@ -103,8 +104,7 @@ This creates the object cache drop-in `wp-content/object-cache.php`. Set the con
 Without WP-CLI, install the plugin from **Plugins → Add New** in the WordPress dashboard, add the constants to `wp-config.php` above the line `/* That's all, stop editing! */`, and enable the cache under **Settings → Redis**:
 
 ```php
-define( 'WP_REDIS_HOST', '<hostname>' );
-define( 'WP_REDIS_PORT', <port> );
+define( 'WP_REDIS_HOST', '<database-name>.pg-<server-id>.db.project.host' );
 define( 'WP_REDIS_DATABASE', 0 );
 ```
 
