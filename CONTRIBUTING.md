@@ -51,6 +51,7 @@ You can use the following commands to build this project locally:
 - `npm install` to install dependencies.
 - `npm run generate` to build the OpenAPI reference.
 - `npm start` to start a development server.
+- `npm run start:no-reference` to start a development server without the API reference, which starts considerably faster (see [below](#starting-the-development-server-without-the-api-reference)).
 - `npm run build` to build a production release (this may be necessary to work with multi-lingual content).
 - `npm run serve` to serve a production release locally.
 
@@ -67,6 +68,24 @@ nvm use 20
 node --version
 npm --version
 ```
+
+### Starting the development server without the API reference
+
+The API reference consists of more than 800 generated pages (about 630 for v2 and about 200 for v1), which take up most of the development server's startup time. If you are working on guides or other hand-written content, you can start the development server without them:
+
+```bash
+npm run start:no-reference
+```
+
+This is the same as `SKIP_REFERENCE=1 npm start`, but also works in shells that cannot set environment variables inline, like the Windows command prompt. In this mode, the development server:
+
+- leaves out the generated v2 API reference pages (`docs/reference/<tag>/`). The reference start page `/docs/v2/reference/` is still there and links to the API reference on developer.mittwald.de instead.
+- leaves out the v1 docs entirely. Their URLs (`/docs/v1/...`) show an empty page.
+- does not require `npm run generate`: if the generated OpenAPI specs in `src/openapi/` are missing, it uses the snapshots in `static/specs/` instead.
+
+It prints a notice at startup when this mode is active. Links into the API reference, for example those rendered by `<OperationLink />`, lead to "Page not found" locally.
+
+`SKIP_REFERENCE` only applies to the development server (`docusaurus start`). `npm run build` and all other commands ignore it with a warning, so that a build always contains the complete API reference. To check links into the reference, use the regular `npm start` or `npm run build`.
 
 ## How-Tos
 
