@@ -390,7 +390,7 @@ This documentation covers:
             },
             {
               type: "doc",
-              docId: "guides/deployment/index",
+              docId: "guides/index",
               label: "Guides",
             },
             {
