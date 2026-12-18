@@ -43,6 +43,10 @@ const sidebars = {
 
   guidesSidebar: [
     {
+      type: "doc",
+      id: "guides/index",
+    },
+    {
       type: "category",
       label: "Applications",
       link: {
