@@ -1,0 +1,97 @@
+---
+title: Using Redis as a cache backend for TYPO3
+sidebar_label: Redis cache backend
+sidebar_position: 4
+description: Store the caches of your TYPO3 site in a managed Redis database on mittwald to take load off your MySQL database.
+tags:
+  - TYPO3
+  - Redis
+---
+
+import PlanCompatibility from "@site/src/components/PlanCompatibility";
+
+<PlanCompatibility features={["redis"]} />
+
+TYPO3 stores its caches in the MySQL database by default. Caches that are read on almost every request, like the page cache, respond faster from a [Redis database](/docs/v2/platform/databases/redis/), and moving them there reduces the load on MySQL. This guide moves the most frequently used TYPO3 caches to a managed Redis database on mittwald.
+
+## Prerequisites {#prerequisites}
+
+- A Composer-based TYPO3 installation, version 13.4 or later, in a project whose plan includes Redis.
+- SSH access to the app installation. Connect with `mw app ssh <app-id> --cd`, which changes to the installation directory after connecting.
+- The PHP extension `redis`, which the TYPO3 Redis backend requires. Check with `php -m | grep redis`; if it is missing, add the line `extension=redis.so` to your `php.ini` (see the [Redis platform page](/docs/v2/platform/databases/redis/#configuring-redis-as-a-session-storage-for-php) for its location).
+
+## Create a Redis database {#create-database}
+
+Create a Redis database as described on the [Redis platform page](/docs/v2/platform/databases/redis/#how-do-i-create-a-redis-database), and note its host name. Host names of Redis databases on mittwald follow the pattern `<database-name>.pg-<server-id>.db.project.host`. Managed Redis databases accept connections without authentication and without TLS on the default port 6379, which is also the default of the TYPO3 Redis backend. TYPO3 therefore only needs the host name and a database number to connect.
+
+For a database that only holds caches, use the eviction policy `allkeys-lru` and disable persistence: everything in a cache can be regenerated, so Redis may remove old entries when it runs out of memory and does not need to write them to disk. With the CLI, list the available versions and create such a database:
+
+```shellsession
+user@local $ mw database redis versions
+user@local $ mw database redis create --description "TYPO3 caches" --version <version> --max-memory-policy allkeys-lru --no-persistent
+```
+
+These settings apply to the whole Redis database, so store data that must not get lost, like sessions, in a separate Redis database.
+
+## Choose a database number {#database-number}
+
+Each Redis database provides 16 logical databases, numbered 0 to 15. Give each TYPO3 site that uses the same Redis database its own database number.
+
+Within that database number, the configuration below assigns each cache its own key prefix. When TYPO3 flushes a cache, it then only deletes the keys with the prefix of that cache. Without a key prefix, flushing a single cache would empty the whole database number, including all other caches of the site.
+
+## Configure the caches {#configure}
+
+Add the following to `config/system/additional.php`, and replace the host name and the database number with your values:
+
+```php
+<?php
+
+$redisHost = '<database-name>.pg-<server-id>.db.project.host';
+$redisDatabase = 0;
+
+foreach (['pages', 'hash', 'rootline'] as $cacheName) {
+    $cacheConfiguration = &$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations'][$cacheName];
+    $cacheConfiguration['backend'] = \TYPO3\CMS\Core\Cache\Backend\RedisBackend::class;
+    $cacheConfiguration['options'] = array_replace($cacheConfiguration['options'] ?? [], [
+        'hostname' => $redisHost,
+        'database' => $redisDatabase,
+        'keyPrefix' => $cacheName . ':',
+    ]);
+    unset($cacheConfiguration);
+}
+```
+
+- `pages`, `hash` and `rootline` are the caches that TYPO3 reads most often. You can move further caches by adding their names to the list.
+- `array_replace()` keeps the options that TYPO3 defines for each cache by default, for example compression for the page cache.
+- `keyPrefix` is supported by TYPO3 13.4 and later.
+
+The [TYPO3 caching framework documentation](https://docs.typo3.org/permalink/t3coreapi:caching) describes all caches and all options of the Redis backend.
+
+## Check that it works {#verify}
+
+Flush the caches, and open a few pages of your site, so that TYPO3 fills the caches again:
+
+```shellsession
+user@ssh $ vendor/bin/typo3 cache:flush
+```
+
+Then check the number of keys in your database number:
+
+```shellsession
+user@local $ mw database redis shell <database-id>
+```
+
+In the Redis shell, `INFO keyspace` lists the number of keys per database number, for example `db0:keys=128,...`.
+
+## Flush the caches {#flush}
+
+Flush the caches with `vendor/bin/typo3 cache:flush`, or in the TYPO3 backend with **Flush all caches**. Because each cache has its own key prefix, this only deletes the keys of your TYPO3 caches.
+
+## When Redis is not reachable {#redis-unavailable}
+
+If TYPO3 cannot connect to Redis, it logs the alert "Could not connect to redis server." and treats every cache lookup as a miss. The site keeps working, but without these caches, so every request has to compute the cached data again. Check the TYPO3 log in `var/log/` if your site becomes slower after changing the Redis configuration.
+
+## Further reading {#further-reading}
+
+- [Redis platform page](/docs/v2/platform/databases/redis/)
+- [TYPO3 caching framework documentation](https://docs.typo3.org/permalink/t3coreapi:caching)

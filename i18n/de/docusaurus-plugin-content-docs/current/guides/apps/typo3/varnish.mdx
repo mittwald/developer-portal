@@ -1,0 +1,109 @@
+---
+title: TYPO3 mit Varnish cachen
+sidebar_label: Varnish
+sidebar_position: 5
+description: Schalte einen Varnish-Caching-Proxy vor TYPO3 und halte seinen Cache mit der mittwald TYPO3 Varnish Extension synchron zu deinen Inhalten.
+tags:
+  - TYPO3
+  - Varnish
+  - Containers
+---
+
+import PlanCompatibility from "@site/src/components/PlanCompatibility";
+
+<PlanCompatibility features={["container"]} />
+
+Ein [Varnish](/docs/v2/platform/workloads/varnish/)-Caching-Proxy vor TYPO3 liefert gecachte Seiten aus dem Arbeitsspeicher aus, ohne PHP zu beteiligen. Die [mittwald TYPO3 Varnish Extension](https://extensions.typo3.org/extension/varnishcache) hält den Varnish-Cache synchron zu deinen Inhalten: Sobald TYPO3 den Cache einer Seite leert, sendet die Extension eine `BAN`-Anfrage an Varnish.
+
+## Voraussetzungen {#prerequisites}
+
+- Eine Composer-basierte TYPO3-Installation ab Version 13.4 in einem Projekt mit [Container-Hosting](/docs/v2/platform/workloads/containers/).
+- SSH-Zugriff auf die App-Installation. Verbinde dich mit `mw app ssh <app-id> --cd`, das nach dem Verbinden in das Installationsverzeichnis wechselt.
+
+## Varnish bereitstellen {#deploy}
+
+Richte Varnish vor deiner TYPO3-App-Installation ein, wie auf der [Plattformseite zu Caching-Proxies](/docs/v2/platform/workloads/varnish/#deployment) beschrieben. Die Beispiele dort verwenden TYPO3 als Backend-Anwendung, betreiben Varnish in einem Container namens `varnish` auf Port 80 und verbinden ihn über einen internen virtuellen Host mit der App-Installation.
+
+Die VCL-Konfiguration für TYPO3 benötigt die folgenden Teile:
+
+- **Umschreibung des Host-Headers:** Varnish erreicht deine TYPO3-App-Installation über ihren internen virtuellen Host und muss deshalb diesen Hostnamen an das Backend senden. Behalte den ursprünglichen Hostnamen in `X-Forwarded-Host`, damit TYPO3 ihn weiterhin verwenden kann (siehe [TYPO3 den Proxy bekannt machen](#reverse-proxy)):
+
+  ```vcl
+  sub vcl_recv {
+      set req.http.X-Forwarded-Host = req.http.Host;
+  }
+
+  sub vcl_backend_fetch {
+      set bereq.http.Host = "backend.<project-short-id>.project.space";
+  }
+  ```
+
+  Verwende den internen virtuellen Host, den du beim Deployment für deine App-Installation angelegt hast.
+
+- **Cache für Backend-Benutzer umgehen:** Cache keine Anfragen, die das Cookie `be_typo_user` mitsenden.
+- **`BAN`-Anfragen von TYPO3 annehmen:** Füge die BAN-Behandlung aus der [Dokumentation der Extension](https://docs.typo3.org/p/mittwald/varnishcache/main/en-us/Administrator/Varnish/Index.html) in `vcl_recv` ein und definiere die ACL `allowban`, auf die sie verweist (siehe [BAN-Anfragen von TYPO3 erlauben](#allow-ban)).
+- **Edge Side Includes:** Aktiviere die ESI-Verarbeitung, damit Varnish ungecachte Inhaltselemente einbinden kann.
+
+Die Extension liefert ein [Beispiel-VCL](https://github.com/mittwald/typo3-varnishcache/blob/main/Resources/Private/Example/default-4.vcl) mit, das alle diese Teile außer der Umschreibung des Host-Headers enthält. Nutze es als Referenz; die Dokumentation der Extension beschreibt es als Demonstration, nicht als Konfiguration für den Produktivbetrieb.
+
+## Extension installieren {#install-extension}
+
+Installiere die Extension in einer SSH-Sitzung auf deiner App-Installation mit Composer und richte sie ein:
+
+```shellsession
+user@ssh $ composer require mittwald/varnishcache
+user@ssh $ vendor/bin/typo3 extension:setup
+```
+
+Binde anschließend das statische TypoScript-Template **varnishcache** in den TypoScript-Datensatz deiner Website ein. Es rendert ungecachte Inhaltselemente als Edge Side Includes.
+
+Die [Dokumentation der Extension](https://docs.typo3.org/p/mittwald/varnishcache/main/en-us/) beschreibt alle Konfigurationsmöglichkeiten.
+
+## Varnish-Server in TYPO3 konfigurieren {#configure}
+
+Die Extension sendet `BAN`-Anfragen an die Varnish-Server, die du als Datensätze in TYPO3 konfigurierst. Lege beide Datensätze im Modul **Liste** auf der Root-Seite deiner Website an:
+
+1. Einen Datensatz **Varnish controlled domain** mit der Domain deiner Website, ohne Schema und Schrägstriche, zum Beispiel `www.my-typo3-site.example`.
+2. Einen Datensatz **Varnish server configuration**:
+   - **Server url/IP address:** `varnish`, der Name des Varnish-Containers. Er ist von deiner App-Installation aus unter diesem Namen erreichbar, da beide im selben Projekt laufen.
+   - **Port:** `80`
+   - **Varnish method name to clear cache frontend cache:** `BAN`
+   - **Related domains:** der Domain-Datensatz aus Schritt 1
+
+## BAN-Anfragen von TYPO3 erlauben {#allow-ban}
+
+Die BAN-Behandlung nimmt nur Anfragen von Adressen in der ACL `allowban` deiner VCL an. Trage die Adressen ein, von denen aus sich deine App-Installation mit dem Varnish-Container verbindet:
+
+```vcl
+acl allowban {
+    "<address>";
+}
+```
+
+Um die Adresse herauszufinden, verfolge das Varnish-Log, während du in TYPO3 den Cache einer Seite leerst. Die Zeile `ReqStart` der `BAN`-Anfrage zeigt die Adresse des Clients:
+
+```shellsession
+user@local $ mw container exec <container-id> 'varnishlog -g request'
+```
+
+Starte den Varnish-Container nach einer Änderung der VCL mit `mw container restart <container-id>` neu, damit er die neue Konfiguration lädt.
+
+## TYPO3 den Proxy bekannt machen {#reverse-proxy}
+
+Anfragen erreichen TYPO3 über Varnish, mit dem internen virtuellen Host als Hostnamen. Damit TYPO3 die Client-Adresse, das Protokoll und den ursprünglichen Hostnamen aus den weitergeleiteten Headern übernimmt, konfiguriere den Reverse-Proxy in `config/system/additional.php`:
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['reverseProxyIP'] = '*';
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['reverseProxyHeaderMultiValue'] = 'first';
+```
+
+## Prüfen, ob es funktioniert {#verify}
+
+- Rufe eine Seite zweimal ab und prüfe die Antwort-Header, wie unter [Prüfen, ob Caching funktioniert](/docs/v2/platform/workloads/varnish/#check-if-caching-is-working) auf der Plattformseite beschrieben.
+- Bearbeite die Seite in TYPO3 und rufe sie erneut ab. Die Antwort enthält jetzt den geänderten Inhalt, da die Extension die gecachte Version gebannt hat.
+
+## Weiterführende Informationen {#further-reading}
+
+- [Plattformseite zu Caching-Proxies](/docs/v2/platform/workloads/varnish/)
+- [Dokumentation der Extension](https://docs.typo3.org/p/mittwald/varnishcache/main/en-us/)
+- [Extension auf GitHub](https://github.com/mittwald/typo3-varnishcache)

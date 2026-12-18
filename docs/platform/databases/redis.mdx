@@ -22,7 +22,7 @@ Redis (short for Remote Dictionary Server) is an **in-memory database** and **ke
 
 In general, Redis speeds up your projects when data needs to be written and queried quickly. Thanks to its outstanding performance, Redis is ideal as a cache. The database is also popular as a session storage for shop systems.
 
-## How do I create a Redis database?
+## How do I create a Redis database? {#how-do-i-create-a-redis-database}
 
 Setting up Redis is easy. However, depending on the CMS or shop system you use, there are a few things you need to consider. I will explain to you step by step how to do it.
 
@@ -57,7 +57,7 @@ Setting up Redis is easy. However, depending on the CMS or shop system you use, 
   </TabItem>
 </Tabs>
 
-## Configuring Redis as a session storage for PHP
+## Configuring Redis as a session storage for PHP {#configuring-redis-as-a-session-storage-for-php}
 
 The `php.ini` file is located in your project under `.config/php/php.ini`. Add the following code:
 
@@ -180,38 +180,4 @@ For WordPress, we recommend the [Redis Object Cache](https://wordpress.org/plugi
 
 ### TYPO3 {#typo3}
 
-For all versions up to TYPO3 11.5 you create a file named `AdditionalConfiguration.php` in the `typo3conf` folder. For TYPO3 version 12.4 and higher you create a file named `additional.php` in the folders `typo3conf/system` (for symlink installations) or `config/system` (for composer installations). Please add the following in each case. If the file already exists, you can omit `<?php`.
-
-```php
-<?php
-
-$redisHost = 'HOST';
-$redisPort = PORT;
-$redisCaches = [
-    'pages' => [
-     	  'defaultLifetime' => 86400*7,
-     	  'compression' => true,
-    ],
-    'pagesection' => [
-        'defaultLifetime' => 86400*7,
-    ],
-    'hash' => [],
-    'rootline' => [],
-];
-$redisDatabase = 0;
-foreach ($redisCaches as $name => $values) {
-    $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations'][$name]['backend'] = \TYPO3\CMS\Core\Cache\Backend\RedisBackend::class;
-    $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations'][$name]['options'] = [
-    	'database' => $redisDatabase++,
-    	'hostname' => $redisHost,
-    	'port' => $redisPort
-    ];
-    if (isset($values['defaultLifetime'])) {
-       	$GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations'][$name]['options']['defaultLifetime'] = $values['defaultLifetime'];
-    }
-
-    if (isset($values['compression'])) {
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations'][$name]['options']['compression'] = $values['compression'];
-    }
-}
-```
+TYPO3 ships with a Redis cache backend. How to move the TYPO3 caches to a managed Redis database is described in the guide [Using Redis as a cache backend for TYPO3](/docs/v2/guides/apps/typo3/redis-cache/).
