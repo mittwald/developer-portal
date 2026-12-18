@@ -222,6 +222,17 @@ If you need to embed your frontend in another host during development, for examp
 - Add it to the `frame-ancestors` header of your development environment. In production, keep the header restricted to the mStudio origins.
 - Pass it with the `allowedHostOrigins` prop, for example `<RemoteRoot allowedHostOrigins={["http://localhost:3000"]}>`.
 
+### Stay compatible with mStudio {#stay-compatible-with-mstudio}
+
+mStudio only connects to frontend fragments that use `@mittwald/flow-remote-react-components` 1.5.64 or newer.
+If your frontend uses an older version, mStudio shows the notice "Extension currently not available" instead of your frontend fragment.
+Keep the package up to date.
+
+Your frontend must not navigate its `<iframe>` to another page, for example by assigning `window.location`.
+mStudio then discards the connection and loads your frontend fragment again from its configured URL.
+If your frontend keeps navigating, mStudio shows the same notice.
+Use client-side routing for navigation within your frontend instead.
+
 ## Connecting Your Own Backend {#connecting-your-own-backend}
 
 ### When Do You Need a Backend? {#when-do-you-need-a-backend}
@@ -281,7 +292,7 @@ Never import `@mittwald/ext-bridge/node` into your frontend.
 
 1. Your frontend requests a session token before each backend request.
    **Note**: Session tokens are short-lived — always request a fresh token for _every_ request.
-   The Ext Bridge will automatically reuse the current token as long as it remains valid.
+   Each call to `getSessionToken()` returns a new session token, so do not cache session tokens yourself.
 
 2. Your backend verifies the session token.
 

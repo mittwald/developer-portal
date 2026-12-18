@@ -218,6 +218,17 @@ Wenn du dein Frontend während der Entwicklung in einen anderen Host einbetten m
 - Füge ihn dem `frame-ancestors`-Header deiner Entwicklungsumgebung hinzu. In Produktion beschränkst du den Header weiterhin auf die mStudio-Origins.
 - Übergib ihn mit der Prop `allowedHostOrigins`, zum Beispiel `<RemoteRoot allowedHostOrigins={["http://localhost:3000"]}>`.
 
+### Bleib kompatibel mit dem mStudio {#stay-compatible-with-mstudio}
+
+Das mStudio verbindet sich nur mit Frontend-Fragmenten, die `@mittwald/flow-remote-react-components` ab Version 1.5.64 verwenden.
+Verwendet dein Frontend eine ältere Version, zeigt das mStudio statt deines Frontend-Fragments den Hinweis „Extension gerade nicht verfügbar“ an.
+Halte das Paket deshalb aktuell.
+
+Dein Frontend darf sein `<iframe>` nicht auf eine andere Seite navigieren, zum Beispiel durch eine Zuweisung an `window.location`.
+Das mStudio verwirft dann die Verbindung und lädt dein Frontend-Fragment erneut von der konfigurierten URL.
+Navigiert dein Frontend immer wieder, zeigt das mStudio denselben Hinweis an.
+Verwende für die Navigation innerhalb deines Frontends stattdessen clientseitiges Routing.
+
 ## Verbindung zu deinem eigenen Backend {#connecting-your-own-backend}
 
 ### Wann benötigst du ein Backend? {#when-do-you-need-a-backend}
@@ -275,7 +286,7 @@ Importiere `@mittwald/ext-bridge/node` niemals in deinem Frontend.
 
 1. Dein Frontend fordert vor jeder Backend-Anfrage ein Session-Token an.
    **Hinweis**: Session-Token sind kurzlebig — fordere immer ein frisches Token für _jede_ Anfrage an.
-   Die Ext Bridge wird das aktuelle Token automatisch wiederverwenden, solange es gültig bleibt.
+   Jeder Aufruf von `getSessionToken()` liefert ein neues Session-Token; cache Session-Token deshalb nicht selbst.
 
 2. Dein Backend validiert das Session-Token.
 
