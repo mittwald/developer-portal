@@ -287,6 +287,35 @@ actions:
         "/home/p-XXXXX/html:/var/www"
       ]
 
+  # Staging operations: the spec does not say which app installation the path
+  # parameter refers to, nor how to find the staging of a source installation.
+  # The usage notes on the operation pages live in the description-post.md files
+  # of the respective operations.
+  - target: $.paths['/v2/app-installations/{appInstallationId}/actions/staging'].post.parameters[?(@.name=="appInstallationId")]
+    update:
+      description: >
+        The ID of the source app installation from which the staging installation is created.
+  - target: $.paths['/v2/app-installations/{appInstallationId}/actions/promote-staging'].post.parameters[?(@.name=="appInstallationId")]
+    update: &stagingInstallationId
+      description: >
+        The ID of the staging installation (not of its source app installation).
+  - target: $.paths['/v2/app-installations/{appInstallationId}/actions/detach-staging'].post.parameters[?(@.name=="appInstallationId")]
+    update: *stagingInstallationId
+  - target: $.components.schemas['de.mittwald.v1.app.AppInstallation'].properties
+    update:
+      staging:
+        description: >
+          Whether this app installation is a staging installation of another app installation (see
+          `sourceAppInstallationId`). Becomes `false` once the staging installation has been
+          promoted or detached.
+      sourceAppInstallationId:
+        description: >
+          The source app installation ID for a staging installation. Unset for regular app
+          installations, including staging installations that have been promoted or detached. A
+          source app installation can have at most one staging installation, which is always in
+          the same project; to find it, list the app installations of the project and select the
+          one whose `sourceAppInstallationId` matches.
+
   # These response descriptions link to operations with Swagger UI anchors
   # (#/<tag>/<internal operation id>), which don't exist in the developer
   # portal; link to the reference pages instead.
