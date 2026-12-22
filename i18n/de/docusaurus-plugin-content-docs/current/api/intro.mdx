@@ -26,25 +26,13 @@ Die vollständige API-Spezifikation im [OpenAPI 3.0-Format](https://spec.openapi
 
 ### Ein API-Token beziehen {#obtaining-an-api-token}
 
-Um dich an der API zu authentifizieren, benötigst du ein **API-Token**. Du kannst es entweder über die mittwald mStudio Web-UI oder über die API selbst beziehen (wenn du bereits über ein anderes API-Token verfügst).
+Um dich an der API zu authentifizieren, benötigst du ein **API-Token**. Du erstellst es im mStudio: Gehe zu deinem Benutzerprofil und wähle den Menüpunkt [API-Tokens](https://studio.mittwald.de/app/profile/api-tokens) aus.
 
-1. **In der Web-UI** gehe zu deinem Benutzerprofil und wähle den Menüpunkt [API-Tokens](https://studio.mittwald.de/app/profile/api-tokens) aus.
-2. Alternativ, **über die API**, verwende den <OperationLink operation="user-create-api-token" />-Endpunkt. Dieser setzt voraus, dass du ein bereits bestehendes API-Token hast:
+:::note
 
-   ```http
-   POST /v2/users/self/api-tokens HTTP/1.1
-   Host: api.mittwald.de
-   Content-Type: application/json
-   Authorization: Bearer <EXISTING_API_TOKEN>
+Aus Sicherheitsgründen kannst du API-Tokens nicht erstellen, bearbeiten oder löschen, wenn du dich selbst mit einem API-Token authentifizierst. Anfragen an <OperationLink operation="user-create-api-token" />, <OperationLink operation="user-edit-api-token" /> und <OperationLink operation="user-delete-api-token" /> werden dann mit dem Statuscode `403` abgelehnt. Das gilt auch für Tokens mit der Rolle `api_write`. Um ein API-Token zu rotieren, erstelle im mStudio ein neues und lösche dort das alte.
 
-   {
-     "description": "My API token",
-     "expiresAt": "2021-12-31T23:59:59+00:00",
-     "roles": ["api_read", "api_write"]
-   }
-   ```
-
-   The Antwort auf diese Anfrage wird ein JSON-Dokument mit einem `token`-Attribut enthalten. Dies ist dein API-Token.
+:::
 
 :::caution
 
