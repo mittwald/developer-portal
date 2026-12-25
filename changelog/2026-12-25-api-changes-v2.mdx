@@ -1,0 +1,598 @@
+---
+title: API changes for v2 API, December 18 to December 25
+authors:
+  - machine
+tags:
+  - apiv2
+  - App
+  - Domain
+  - Marketplace
+  - Conversation
+  - Mail
+  - User
+  - Contract
+  - Project
+
+---
+
+import OperationHint from "@site/src/components/OperationHint";
+import OperationLink from "@site/src/components/OperationLink";
+
+This week's changelog for the mittwald API includes updates to request properties with new maximum lengths and patterns, the removal of several schemas, the addition of non-success response statuses, and the introduction of new optional request properties across various endpoints.
+
+{/* truncate */}
+
+
+
+## Summary
+
+
+- The `customDocumentRoot` request property's `maxLength` has been set to `255` for the `PATCH /v2/app-installations/{appInstallationId}` operation. Additionally, a pattern `^[A-Za-z0-9._/-]*$` has been added to this property.
+- The `installationPath` request property's `maxLength` has been set to `255` for the following operations: 
+  - `POST /v2/app-installations/{appInstallationId}/actions/copy`
+  - `POST /v2/app-installations/{appInstallationId}/actions/staging`
+  - `POST /v2/projects/{projectId}/app-installations`. 
+  A pattern `^[A-Za-z0-9._/-]*$` has also been added to this property for the same operations.
+- The schema `de.mittwald.v1.census.Customer` and several other schemas have been removed from the API components.
+- A non-success response with the status `412` has been added to the `PATCH /v2/app-installations/{appInstallationId}` operation, and a non-success response with the status `400` has been added to the `POST /v2/app-installations/{appInstallationId}/actions/copy` and `POST /v2/app-installations/{appInstallationId}/actions/staging` operations.
+- A non-success response with the status `403` has been added to multiple operations related to SSL certificate requests and management, including:
+  - `DELETE /v2/certificate-request/{certificateRequestId}`
+  - `GET /v2/certificate-requests`
+  - `POST /v2/certificate-requests`
+  - `GET /v2/certificate-requests/{certificateRequestId}`
+  - `DELETE /v2/certificate/{certificateId}`
+  - `GET /v2/certificates`
+  - `GET /v2/certificates/{certificateId}`
+  - `PUT /v2/certificates/{certificateId}`
+  - `POST /v2/certificates/{certificateId}/actions/check-replace-certificate`.
+- The optional property `/items/category` has been added to the response with the `200` status for the `GET /v2/contributors/{contributorId}/extensions` operation, along with several other optional properties for various operations.
+- New optional request properties `category`, `archivedMailId`, `client_id`, and `client_secret` have been added to respective operations.
+- A new optional request parameter `categories` has been added to the `GET /v2/extensions` operation.
+- Several endpoints have been added for managing scoped tokens, including:
+  - `GET /v2/projects/{projectId}/scoped-tokens`
+  - `POST /v2/projects/{projectId}/scoped-tokens`
+  - `DELETE /v2/projects/{projectId}/scoped-tokens/{scopedTokenId}`
+  - `GET /v2/projects/{projectId}/scoped-tokens/{scopedTokenId}`
+  - `PATCH /v2/projects/{projectId}/scoped-tokens/{scopedTokenId}`.
+- A non-success response with the status `403` has been added to the `POST /v2/users/self/api-tokens` and `DELETE /v2/users/self/api-tokens/{apiTokenId}` operations.
+- A breaking change has occurred due to the removal of multiple schemas from the API components.
+
+_Disclaimer: This summary is AI-generated. If you find any discrepancies, please refer to the detailed changes below._
+
+
+## Detailed changes
+
+
+
+### Changes in "Update properties belonging to an app installation"
+
+
+- the 'customDocumentRoot' request property's maxLength was set to '255'
+
+- added the pattern '^[A-Za-z0-9._/-]*$' to the request property 'customDocumentRoot'
+
+- added the non-success response with the status '412'
+
+
+For details, refer to the <OperationLink operation="app-patch-appinstallation" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Request a copy of an app installation"
+
+
+- the 'installationPath' request property's maxLength was set to '255'
+
+- added the pattern '^[A-Za-z0-9._/-]*$' to the request property 'installationPath'
+
+- added the non-success response with the status '400'
+
+- added the non-success response with the status '412'
+
+
+For details, refer to the <OperationLink operation="app-request-appinstallation-copy" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Request a staging for an app installation"
+
+
+- the 'installationPath' request property's maxLength was set to '255'
+
+- added the pattern '^[A-Za-z0-9._/-]*$' to the request property 'installationPath'
+
+- added the non-success response with the status '400'
+
+- added the non-success response with the status '412'
+
+
+For details, refer to the <OperationLink operation="app-request-appinstallation-staging" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Request an app installation"
+
+
+- the 'installationPath' request property's maxLength was set to '255'
+
+- added the pattern '^[A-Za-z0-9._/-]*$' to the request property 'installationPath'
+
+
+For details, refer to the <OperationLink operation="app-request-appinstallation" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in ""
+
+
+- removed the schema 'de.mittwald.v1.census.Customer'
+
+- removed the schema 'de.mittwald.v1.census.CustomerCondition'
+
+- removed the schema 'de.mittwald.v1.census.CustomerFilter'
+
+- removed the schema 'de.mittwald.v1.census.CustomerRoles'
+
+- removed the schema 'de.mittwald.v1.census.MatchedProject'
+
+- removed the schema 'de.mittwald.v1.census.ProjectCondition'
+
+- removed the schema 'de.mittwald.v1.census.ProjectMatch'
+
+- removed the schema 'de.mittwald.v1.census.ProjectRoles'
+
+- removed the schema 'de.mittwald.v1.census.Recipient'
+
+- removed the schema 'de.mittwald.v1.census.Selection'
+
+- removed the schema 'de.mittwald.v1.census.SelectionInput'
+
+- removed the schema 'de.mittwald.v1.census.User'
+
+- removed the schema 'de.mittwald.v1.census.UserCondition'
+
+- removed the schema 'de.mittwald.v1.census.UserFilter'
+
+- removed the schema 'de.mittwald.v1.census.VersionRange'
+
+
+For details, refer to the <OperationLink operation="" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Delete a CertificateRequest"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="ssl-delete-certificate-request" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List CertificateRequests belonging to a Project or an Ingress"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="ssl-list-certificate-requests" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a CertificateRequest"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="ssl-create-certificate-request" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a CertificateRequest"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="ssl-get-certificate-request" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Delete a Certificate"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="ssl-delete-certificate" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Certificates belonging to a Project or an Ingress"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="ssl-list-certificates" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a Certificate"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="ssl-get-certificate" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Update a Certificate"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="ssl-replace-certificate" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Check the replacement of a Certificate"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="ssl-check-replace-certificate" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Extensions of own contributor"
+
+
+- added the optional property '/items/category' to the response with the '200' status
+
+- added the optional property '/items/requestedChanges/category' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="extension-list-own-extensions" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Register an Extension"
+
+
+- added the new optional request property 'category'
+
+
+For details, refer to the <OperationLink operation="extension-register-extension" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get Extension of own contributor"
+
+
+- added the optional property 'category' to the response with the '200' status
+
+- added the optional property 'requestedChanges/category' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="extension-get-own-extension" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Patch Extension"
+
+
+- added the new optional request property 'category'
+
+- added the optional property 'category' to the response with the '200' status
+
+- added the optional property 'requestedChanges/category' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="extension-patch-extension" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a conversation"
+
+
+- added the new optional request property 'archivedMailId'
+
+- added the non-success response with the status '404'
+
+
+For details, refer to the <OperationLink operation="conversation-create-conversation" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get all message of the conversation"
+
+
+- added '#/components/schemas/de.mittwald.v1.conversation.ArchivedMail' to the '/items/' response property 'oneOf' list for the response status '200'
+
+
+For details, refer to the <OperationLink operation="conversation-list-messages-by-conversation" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a delivery box"
+
+
+- added the optional property 'sendingDisabledReasonCategory' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="mail-get-delivery-box" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Domains"
+
+
+- added the optional property '/items/ownerVerification/reason' to the response with the '200' status
+
+- added the optional property '/items/ownerVerification/revocationDate' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="domain-list-domains" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a Domain"
+
+
+- added the optional property 'ownerVerification/reason' to the response with the '200' status
+
+- added the optional property 'ownerVerification/revocationDate' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="domain-get-domain" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Extensions"
+
+
+- added the new optional 'query' request parameter 'categories'
+
+- added the optional property '/items/category' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="extension-list-extensions" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get an Extension"
+
+
+- added the optional property '/anyOf[#/components/schemas/de.mittwald.v1.marketplace.Extension]/category' to the response with the '200' status
+
+- added the optional property '/anyOf[#/components/schemas/de.mittwald.v1.marketplace.UnpublishedExtension]/category' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="extension-get-extension" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get an Ingress"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="ingress-get-ingress" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List mail addresses"
+
+
+- added the optional property '/items/mailbox/sendingDisabledReasonCategory' to the response with the '200' status
+
+- added the optional property '/items/receivingDisabledReasonCategory' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="mail-list-mail-addresses-for-user" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a mail address"
+
+
+- added the optional property 'mailbox/sendingDisabledReasonCategory' to the response with the '200' status
+
+- added the optional property 'receivingDisabledReasonCategory' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="mail-get-mail-address" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a specific OAuth2 client"
+
+
+- added the optional property 'managedBy' to the response with the '200' status
+
+- added the optional property 'owner' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="contributor-get-oauth-client" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Retrieve an OAuth access token"
+
+
+- added the new optional request property 'client_id'
+
+- added the new optional request property 'client_secret'
+
+- added the non-success response with the status '401'
+
+
+For details, refer to the <OperationLink operation="user-oauth-retrieve-access-token" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Preview Order"
+
+
+- added the new optional request property 'orderData/oneOf[#/components/schemas/de.mittwald.v1.order.AIHostingOrderPreview]/promotionCode'
+
+- added the optional property '/anyOf[#/components/schemas/de.mittwald.v1.order.AIHostingOrderPreviewResponse]/possibleFreeTrialDays' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="order-preview-order" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create an Order"
+
+
+- added the new optional request property 'orderData/oneOf[#/components/schemas/de.mittwald.v1.order.AIHostingOrder]/promotionCode'
+
+
+For details, refer to the <OperationLink operation="order-create-order" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get the activities of a project"
+
+
+- added '#/components/schemas/de.mittwald.v1.activitylog.AppInstallationCustomDocumentRootSet, #/components/schemas/de.mittwald.v1.activitylog.AppInstallationCustomDocumentRootRemoved' to the '/items/action' response property 'anyOf' list for the response status '200'
+
+
+For details, refer to the <OperationLink operation="project-list-project-activities" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List delivery boxes belonging to a Project"
+
+
+- added the optional property '/items/sendingDisabledReasonCategory' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="mail-list-delivery-boxes" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List Domains belonging to a Project"
+
+
+- added the optional property '/items/ownerVerification/reason' to the response with the '200' status
+
+- added the optional property '/items/ownerVerification/revocationDate' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="deprecated-domain-list-domains" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List mail addresses belonging to a Project"
+
+
+- added the optional property '/items/mailbox/sendingDisabledReasonCategory' to the response with the '200' status
+
+- added the optional property '/items/receivingDisabledReasonCategory' to the response with the '200' status
+
+
+For details, refer to the <OperationLink operation="mail-list-mail-addresses" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "List the ScopedTokens of a Project"
+
+
+- endpoint added
+
+
+For details, refer to the <OperationLink operation="project-list-scoped-tokens" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a ScopedToken for a Project"
+
+
+- endpoint added
+
+
+For details, refer to the <OperationLink operation="project-create-scoped-token" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Revoke a ScopedToken of a Project"
+
+
+- endpoint added
+
+
+For details, refer to the <OperationLink operation="project-delete-scoped-token" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Get a ScopedToken of a Project"
+
+
+- endpoint added
+
+
+For details, refer to the <OperationLink operation="project-get-scoped-token" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Update a ScopedToken of a Project"
+
+
+- endpoint added
+
+
+For details, refer to the <OperationLink operation="project-update-scoped-token" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Create a new ApiToken"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="user-create-api-token" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Deletes an ApiToken"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="user-delete-api-token" apiVersion="v2" /> endpoint.
+
+
+
+### Changes in "Update an existing ApiToken"
+
+
+- added the non-success response with the status '403'
+
+
+For details, refer to the <OperationLink operation="user-edit-api-token" apiVersion="v2" /> endpoint.
+
+
+
+
+## Client package releases
+
+
+### mittwald JavaScript SDK Release 4.569.0
+
+The mittwald JavaScript SDK has been updated to version 4.569.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub: [mittwald JavaScript SDK 4.569.0](https://github.com/mittwald/api-client-js/releases/tag/4.569.0).
+
+### mittwald JavaScript SDK Release 4.568.0
+
+The mittwald JavaScript SDK has been updated to version 4.568.0. This release includes an update to the generated client, enhancing the SDK's functionality. For more details, you can view the release on GitHub: [mittwald JavaScript SDK 4.568.0](https://github.com/mittwald/api-client-js/releases/tag/4.568.0).
+
