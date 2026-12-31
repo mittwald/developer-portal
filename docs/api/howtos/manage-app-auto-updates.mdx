@@ -29,6 +29,7 @@ In the following examples, substitute `PROJECT_ID` and `APP_INSTALLATION_ID` wit
 
 ## How automatic updates work {#how-it-works}
 
+- **Default:** New app installations start with automatic updates activated if the app supports them. Copies and staging installations adopt the setting of their source when they are created. App installations created before December 21, 2026 were not changed.
 - **Update range:** Which versions an app installation is automatically updated to is defined by mittwald per app version. The `updateConstraint` property of the current app version (see <OperationLink tag="App" operation="app-get-appversion" />) contains a SemVer constraint that a newer version must satisfy. Depending on the software, this covers every new version (WordPress), minor and patch updates (Nextcloud, Matomo) or patch updates only (TYPO3, Contao, Drupal, Joomla!, Shopware 6). You cannot change this range yourself.
 - **Timing:** Automatic updates run directly after the daily system backup of the project. New versions are rolled out gradually, so not every app installation is updated on the day a version is released.
 - **Failures:** If an automatic update fails, the app installation is reset to its previous version, automatic updates are stopped for this app installation, and the project's administrators and developers are notified by email.
