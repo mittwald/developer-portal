@@ -45,13 +45,14 @@ jobs:
         with:
           path: node_modules/.cache
           # Save a new cache per locale for every commit, so that the next build
-          # of the locale starts from the most recent one.
-          key: ${{ runner.os }}-docusaurus-${{ matrix.locale }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          # Reuse the most recent cache built with the same dependencies, for
-          # this locale or else from a build of all locales.
+          # of the locale starts from the most recent one. Builds with and
+          # without the FontAwesome Pro icons must not share a cache: it holds
+          # module resolutions that only work with the icons it was built with.
+          key: ${{ runner.os }}-docusaurus-${{ secrets.FONT_AWESOME_PACKAGE_TOKEN != '' && 'pro' || 'free' }}-icons-${{ matrix.locale }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          # Reuse the most recent cache built with the same icons and
+          # dependencies for this locale.
           restore-keys: |
-            ${{ runner.os }}-docusaurus-${{ matrix.locale }}-${{ hashFiles('package-lock.json') }}-
-            ${{ runner.os }}-docusaurus-${{ hashFiles('package-lock.json') }}-
+            ${{ runner.os }}-docusaurus-${{ secrets.FONT_AWESOME_PACKAGE_TOKEN != '' && 'pro' || 'free' }}-icons-${{ matrix.locale }}-${{ hashFiles('package-lock.json') }}-
       - name: Generate API reference
         run: npm run generate
       - name: Build
