@@ -10,7 +10,7 @@ data "mittwald_systemsoftware" "composer" {
 }
 
 data "mittwald_systemsoftware" "mysql" {
-  name        = "composer"
+  name        = "mysql"
   recommended = true
 }
 
@@ -27,7 +27,7 @@ resource "mittwald_app" "php" {
   databases = [
     {
       kind    = "mysql"
-      purpose = "primary"
+      purpose = "custom"
       id      = mittwald_mysql_database.example.id
       user_id = mittwald_mysql_database.example.user.id
     }
