@@ -27,7 +27,6 @@ resource "mittwald_app" "php" {
   databases = [
     {
       kind    = "mysql"
-      purpose = "custom"
       id      = mittwald_mysql_database.example.id
       user_id = mittwald_mysql_database.example.user.id
     }
